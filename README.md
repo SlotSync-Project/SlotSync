@@ -403,7 +403,7 @@ These items should be updated as implementation progresses.
 **Programme:** Master of Computer Applications (MCA)\
 **Institution:** MES's Institute of Management & Career Courses (IMCC),
 Pune\
-**Project Team:** Vaishnavi Chandan and project teammate(s)
+**Project Team:** Vaishnavi Chandan and Tanvi Khedekar
 
 ------------------------------------------------------------------------
 
