@@ -70,3 +70,71 @@ async function register(req, res) {
       return res.status(400).json({
         success: false,
         message: 'Faculty ID / Employee Code is required for faculty members',
+      });
+    }
+
+    if (cleanFacultyId) {
+      const idCheck = await query(`SELECT id FROM users WHERE LOWER(faculty_id) = $1`, [
+        cleanFacultyId.toLowerCase(),
+      ]);
+      if (idCheck.rowCount > 0) {
+        return res.status(409).json({
+          success: false,
+          message: 'A faculty member with this Faculty ID already exists',
+        });
+      }
+    }
+
+    const domainsArray = normalizeDomains(subject_domains);
+
+    // Hash password
+    const salt = await bcrypt.genSalt(10);
+    const passwordHash = await bcrypt.hash(password, salt);
+
+    const insertResult = await query(
+      `INSERT INTO users 
+       (name, email, password_hash, role, department, faculty_id, designation, subject_domains, phone, is_active, must_change_password)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, TRUE)
+       RETURNING id, name, email, role, department, faculty_id, designation, subject_domains, phone, is_active, created_at`,
+      [
+        name.trim(),
+        normalizedEmail,
+        passwordHash,
+        normalizedRole,
+        department.trim(),
+        cleanFacultyId,
+        designation ? designation.trim() : null,
+        domainsArray,
+        phone ? phone.trim() : null,
+        true,
+      ]
+    );
+
+    const newUser = insertResult.rows[0];
+    return res.status(201).json({
+      success: true,
+      message: 'Account created. The user must change the password at first login.',
+      user: newUser,
+    });
+  } catch (err) {
+    console.error('Registration Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Server error during registration',
+      error: err.message,
+    });
+  }
+}
+
+async function login(req, res) {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email and password are required',
+      });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
