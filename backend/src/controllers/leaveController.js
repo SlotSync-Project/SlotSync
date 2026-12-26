@@ -610,3 +610,80 @@ async function reviewLeave(req, res) {
       success: false,
       message: 'Failed to review leave request',
       error: err.message,
+    });
+  } finally {
+    client.release();
+  }
+}
+
+async function getRecommendations(req, res) {
+  try {
+    const { subId } = req.params;
+    const analysis = await computeRecommendationsForSlot(subId, query);
+
+    if (!analysis) {
+      return res.status(404).json({
+        success: false,
+        message: 'Disrupted lecture slot not found',
+      });
+    }
+
+    if (!['approved', 'active'].includes(analysis.slot.leave_status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Leave must be approved by HOD before allotting substitute faculty',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: analysis,
+    });
+  } catch (err) {
+    console.error('Get Recommendations Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to compute substitute recommendations',
+      error: err.message,
+    });
+  }
+}
+
+async function assignSubstitute(req, res) {
+  const client = await pool.connect();
+  try {
+    const { subId } = req.params;
+    const { substitute_faculty_id, notes } = req.body;
+
+    if (!substitute_faculty_id) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please select a substitute faculty member',
+      });
+    }
+
+    await client.query('BEGIN');
+
+    const analysis = await computeRecommendationsForSlot(subId, (sql, params) =>
+      client.query(sql, params)
+    );
+
+    if (!analysis) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, message: 'Disrupted slot not found' });
+    }
+
+    if (!['approved', 'active'].includes(analysis.slot.leave_status)) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({
+        success: false,
+        message: 'Leave must be approved before allotting a substitute faculty member',
+      });
+    }
+
+    const targetId = parseInt(substitute_faculty_id, 10);
+    const eligibleCandidate = analysis.recommended.find((c) => c.id === targetId);
+
+    if (!eligibleCandidate) {
+      await client.query('ROLLBACK');
+      const ineligibleCandidate = analysis.ineligible.find((c) => c.id === targetId);
