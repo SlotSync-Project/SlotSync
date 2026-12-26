@@ -228,3 +228,85 @@ async function updateProfile(req, res) {
     }
 
     if (phone !== undefined) {
+      fields.push(`phone = $${idx++}`);
+      values.push(phone ? phone.trim() : null);
+    }
+
+    if (designation !== undefined) {
+      fields.push(`designation = $${idx++}`);
+      values.push(designation ? designation.trim() : null);
+    }
+
+    if (subject_domains !== undefined) {
+      fields.push(`subject_domains = $${idx++}`);
+      values.push(normalizeDomains(subject_domains));
+    }
+
+    // If changing password
+    if (newPassword) {
+      if (!currentPassword) {
+        return res.status(400).json({
+          success: false,
+          message: 'Current password is required to set a new password',
+        });
+      }
+
+      if (newPassword.length < 6) {
+        return res.status(400).json({
+          success: false,
+          message: 'New password must be at least 6 characters long',
+        });
+      }
+
+      const passCheck = await query(`SELECT password_hash FROM users WHERE id = $1`, [userId]);
+      const isMatch = await bcrypt.compare(currentPassword, passCheck.rows[0].password_hash);
+      if (!isMatch) {
+        return res.status(400).json({
+          success: false,
+          message: 'Current password does not match',
+        });
+      }
+
+      const salt = await bcrypt.genSalt(10);
+      const newHash = await bcrypt.hash(newPassword, salt);
+      if (newPassword === currentPassword) {
+        return res.status(400).json({ success: false, message: 'New password must be different from the current one' });
+      }
+      fields.push('must_change_password = FALSE');
+      fields.push(`password_hash = $${idx++}`);
+      values.push(newHash);
+    }
+
+    fields.push(`updated_at = CURRENT_TIMESTAMP`);
+
+    values.push(userId);
+    const updateQuery = `
+      UPDATE users 
+      SET ${fields.join(', ')}
+      WHERE id = $${idx}
+      RETURNING id, name, email, role, department, faculty_id, designation, subject_domains, phone, is_active, must_change_password, updated_at
+    `;
+
+    const result = await query(updateQuery, values);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully',
+      user: result.rows[0],
+    });
+  } catch (err) {
+    console.error('Update Profile Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to update profile',
+      error: err.message,
+    });
+  }
+}
+
+module.exports = {
+  register,
+  login,
+  getMe,
+  updateProfile,
+};
