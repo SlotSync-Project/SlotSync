@@ -434,3 +434,77 @@ async function getLeavesDashboard(req, res) {
          WHERE sub.leave_id = ANY($1::int[])
          ORDER BY sub.substitution_date ASC, ts.slot_number ASC`,
         [leaveIds]
+      );
+
+      for (const row of subsRes.rows) {
+        if (!slotsByLeave.has(row.leave_id)) {
+          slotsByLeave.set(row.leave_id, []);
+        }
+        slotsByLeave.get(row.leave_id).push(row);
+      }
+    }
+
+    const leavesWithSlots = leavesRes.rows.map((l) => ({
+      ...l,
+      disruptedSlots: slotsByLeave.get(l.id) || [],
+    }));
+
+    const incomingRes = await query(
+      `SELECT 
+         sub.id,
+         sub.leave_id,
+         to_char(sub.substitution_date, 'YYYY-MM-DD') AS substitution_date,
+         sub.status,
+         sub.notes,
+         sub.responded_at,
+         lr.leave_type,
+         orig.id AS original_faculty_id,
+         orig.name AS original_faculty_name,
+         orig.faculty_id AS original_faculty_code,
+         orig.department AS original_department,
+         reqBy.name AS allotted_by_name,
+         sc.batch_id,
+         sc.subject_id,
+         sc.time_slot_id,
+         sc.day_of_week,
+         ts.slot_number,
+         ts.label AS slot_label,
+         to_char(ts.start_time, 'HH24:MI') AS start_time,
+         to_char(ts.end_time, 'HH24:MI') AS end_time,
+         ts.duration_hours::float AS duration_hours,
+         b.name AS batch_name,
+         b.classroom,
+         subj.code AS subject_code,
+         subj.name AS subject_name,
+         subj.domain AS subject_domain
+       FROM substitutions sub
+       JOIN leave_requests lr ON sub.leave_id = lr.id
+       JOIN users orig ON sub.original_faculty_id = orig.id
+       LEFT JOIN users reqBy ON sub.requested_by = reqBy.id
+       JOIN schedules sc ON sub.schedule_id = sc.id
+       JOIN time_slots ts ON sc.time_slot_id = ts.id
+       JOIN batches b ON sc.batch_id = b.id
+       JOIN subjects subj ON sc.subject_id = subj.id
+       WHERE lr.status IN ('approved', 'active')
+         AND sub.substitute_faculty_id = $1
+       ORDER BY sub.substitution_date ASC, ts.slot_number ASC`,
+      [req.user.id]
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        leaves: leavesWithSlots,
+        incomingSubstitutions: incomingRes.rows,
+      },
+    });
+  } catch (err) {
+    console.error('Get Leaves Dashboard Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to load leave and substitution data',
+      error: err.message,
+    });
+  }
+}
+
