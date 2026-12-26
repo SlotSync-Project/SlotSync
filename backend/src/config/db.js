@@ -64,3 +64,24 @@ async function initDB() {
       const schemaSql = fs.readFileSync(schemaPath, 'utf8');
       await client.query(schemaSql);
       console.log('[PostgreSQL] Database schema verified and initialized.');
+    }
+
+    client.release();
+    return true;
+  } catch (err) {
+    console.error('--------------------------------------------------');
+    console.error('⚠️ [PostgreSQL Connection Error]');
+    console.error(`Error details: ${err.message}`);
+    console.error('Please verify:');
+    console.error(`1. PostgreSQL service is running on ${dbConfig.host}:${dbConfig.port}`);
+    console.error(`2. Database credentials in backend/.env match your local PostgreSQL setup`);
+    console.error('--------------------------------------------------');
+    return false;
+  }
+}
+
+module.exports = {
+  pool,
+  query: (text, params) => pool.query(text, params),
+  initDB,
+};
