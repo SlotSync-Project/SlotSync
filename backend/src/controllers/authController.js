@@ -138,3 +138,51 @@ async function login(req, res) {
     }
 
     const normalizedEmail = email.toLowerCase().trim();
+
+    const result = await query(
+      `SELECT id, name, email, password_hash, role, department, faculty_id, designation, subject_domains, phone, is_active, must_change_password, created_at 
+       FROM users WHERE LOWER(email) = $1`,
+      [normalizedEmail]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password',
+      });
+    }
+
+    const user = result.rows[0];
+
+    if (!user.is_active) {
+      return res.status(403).json({
+        success: false,
+        message: 'Account is deactivated. Please contact your administrator/HOD.',
+      });
+    }
+
+    const isMatch = await bcrypt.compare(password, user.password_hash);
+    if (!isMatch) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password',
+      });
+    }
+
+    // Remove password_hash from response
+    delete user.password_hash;
+
+    const token = generateToken(user);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Login successful',
+      token,
+      user,
+    });
+  } catch (err) {
+    console.error('Login Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Server error during login',
+// draft
