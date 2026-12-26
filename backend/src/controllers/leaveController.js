@@ -266,3 +266,121 @@ async function createLeave(req, res) {
 
     if (overlapRes.rowCount > 0) {
       await client.query('ROLLBACK');
+      const existing = overlapRes.rows[0];
+      return res.status(409).json({
+        success: false,
+        message: `Overlapping ${existing.status} leave already exists for ${existing.start_date} to ${existing.end_date}.`,
+      });
+    }
+
+    const leaveInsert = await client.query(
+      `INSERT INTO leave_requests (faculty_id, start_date, end_date, leave_type, reason, status)
+       VALUES ($1, $2::date, $3::date, $4, $5, 'pending')
+       RETURNING id, faculty_id, to_char(start_date, 'YYYY-MM-DD') AS start_date, to_char(end_date, 'YYYY-MM-DD') AS end_date, leave_type, reason, status, created_at`,
+      [targetFacultyId, cleanStart, cleanEnd, normalizedType, reason.trim()]
+    );
+    const leave = leaveInsert.rows[0];
+
+    const disruptedSlots = [];
+    for (const dateStr of dates) {
+      const dayName = getDayOfWeek(dateStr);
+      if (!DAYS_OF_WEEK.includes(dayName)) continue;
+
+      const schedRes = await client.query(
+        `SELECT sc.id AS schedule_id
+         FROM schedules sc
+         JOIN time_slots ts ON sc.time_slot_id = ts.id
+         WHERE sc.faculty_id = $1 AND sc.day_of_week = $2
+         ORDER BY ts.slot_number ASC`,
+        [targetFacultyId, dayName]
+      );
+
+      for (const s of schedRes.rows) {
+        const subIns = await client.query(
+          `INSERT INTO substitutions (leave_id, schedule_id, substitution_date, original_faculty_id, status)
+           VALUES ($1, $2, $3::date, $4, 'unassigned')
+           ON CONFLICT (schedule_id, substitution_date) DO NOTHING
+           RETURNING id`,
+          [leave.id, s.schedule_id, dateStr, targetFacultyId]
+        );
+        if (subIns.rowCount > 0) {
+          disruptedSlots.push(subIns.rows[0].id);
+        }
+      }
+    }
+
+    // Notify HODs about new leave request awaiting review
+    const coordRes = await client.query(
+      `SELECT id FROM users WHERE role = 'hod' AND is_active = TRUE`
+    );
+    for (const coord of coordRes.rows) {
+      await client.query(
+        `INSERT INTO notifications (user_id, type, title, message, metadata)
+         VALUES ($1, 'leave_requested', $2, $3, $4)`,
+        [
+          coord.id,
+          `New ${normalizedType === 'emergency' ? 'Emergency' : 'Planned'} Leave Request`,
+          `${facultyUser.name} (${facultyUser.department}) requested ${normalizedType} leave from ${cleanStart} to ${cleanEnd} (${disruptedSlots.length} lecture slot(s) affected).`,
+          JSON.stringify({ leave_id: leave.id, faculty_id: targetFacultyId }),
+        ]
+      );
+    }
+
+    await client.query('COMMIT');
+
+    return res.status(201).json({
+      success: true,
+      message: `Leave request submitted for HOD review. ${disruptedSlots.length} scheduled lecture slot(s) flagged.`,
+      data: {
+        leave,
+        disruptedCount: disruptedSlots.length,
+      },
+    });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error('Create Leave Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to submit leave request',
+      error: err.message,
+    });
+  } finally {
+    client.release();
+  }
+}
+
+async function getLeavesDashboard(req, res) {
+  try {
+    const canManageAll = ['admin', 'hod'].includes(req.user.role);
+    const filterFacultyId =
+      canManageAll && req.query.faculty_id ? parseInt(req.query.faculty_id, 10) : null;
+
+    const leaveConditions = [];
+    const leaveValues = [];
+    let idx = 1;
+
+    if (!canManageAll) {
+      leaveConditions.push(`lr.faculty_id = $${idx++}`);
+      leaveValues.push(req.user.id);
+    } else if (filterFacultyId) {
+      leaveConditions.push(`lr.faculty_id = $${idx++}`);
+      leaveValues.push(filterFacultyId);
+    }
+
+    const leaveWhere = leaveConditions.length > 0 ? `WHERE ${leaveConditions.join(' AND ')}` : '';
+
+    const leavesRes = await query(
+      `SELECT 
+         lr.id,
+         lr.faculty_id,
+         u.name AS faculty_name,
+         u.faculty_id AS faculty_code,
+         u.department AS faculty_department,
+         to_char(lr.start_date, 'YYYY-MM-DD') AS start_date,
+         to_char(lr.end_date, 'YYYY-MM-DD') AS end_date,
+         lr.leave_type,
+         lr.reason,
+         lr.status,
+         lr.review_notes,
+         lr.reviewed_at,
+         rev.name AS reviewed_by_name,
