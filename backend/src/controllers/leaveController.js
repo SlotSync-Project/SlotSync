@@ -687,3 +687,68 @@ async function assignSubstitute(req, res) {
     if (!eligibleCandidate) {
       await client.query('ROLLBACK');
       const ineligibleCandidate = analysis.ineligible.find((c) => c.id === targetId);
+      return res.status(409).json({
+        success: false,
+        message: ineligibleCandidate
+          ? `Cannot allot ${ineligibleCandidate.name}: ${ineligibleCandidate.reason}`
+          : 'Selected faculty member is not eligible to substitute for this slot',
+      });
+    }
+
+    const updateRes = await client.query(
+      `UPDATE substitutions
+       SET 
+         substitute_faculty_id = $1,
+         status = 'assigned',
+         requested_by = $2,
+         notes = COALESCE($3, notes),
+         responded_at = NULL,
+         updated_at = CURRENT_TIMESTAMP
+       WHERE id = $4
+       RETURNING *`,
+      [targetId, req.user.id, notes ? notes.trim() : null, subId]
+    );
+
+    // Send assignment notification message to the allotted substitute faculty
+    const slot = analysis.slot;
+    await client.query(
+      `INSERT INTO notifications (user_id, type, title, message, metadata)
+       VALUES ($1, 'substitution_assigned', $2, $3, $4)`,
+      [
+        targetId,
+        `Substitution Allotted: ${slot.batch_name} (${slot.subject_code})`,
+        `You have been allotted by ${req.user.name} to cover ${slot.subject_code} – ${slot.subject_name} for ${slot.batch_name} (${slot.classroom}) on ${slot.substitution_date} (${slot.slot_label}, ${slot.start_time}–${slot.end_time}) on behalf of ${slot.original_faculty_name}.`,
+        JSON.stringify({
+          substitution_id: Number(subId),
+          substitution_date: slot.substitution_date,
+          batch_name: slot.batch_name,
+          classroom: slot.classroom,
+          subject_code: slot.subject_code,
+        }),
+      ]
+    );
+
+    // Notify the faculty on leave that coverage has been arranged
+    await client.query(
+      `INSERT INTO notifications (user_id, type, title, message, metadata)
+       VALUES ($1, 'info', $2, $3, $4)`,
+      [
+        slot.original_faculty_id,
+        `Substitute Arranged: ${slot.batch_name} (${slot.substitution_date})`,
+        `${eligibleCandidate.name} has been allotted by ${req.user.name} to cover your ${slot.subject_name} lecture on ${slot.substitution_date} (${slot.slot_label}).`,
+        JSON.stringify({ substitution_id: Number(subId) }),
+      ]
+    );
+
+    await client.query('COMMIT');
+
+    return res.status(200).json({
+      success: true,
+      message: `Allotted ${eligibleCandidate.name} for ${slot.batch_name} (${slot.subject_name}) and sent assignment notification.`,
+      data: updateRes.rows[0],
+    });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error('Assign Substitute Error:', err);
+    return res.status(500).json({
+      success: false,
