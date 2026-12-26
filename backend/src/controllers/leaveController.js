@@ -122,3 +122,69 @@ async function computeRecommendationsForSlot(subId, queryFn) {
   const capMap = new Map(settingsRes.rows.map((r) => [r.department, r.max_daily_hours]));
   const defaultCap = capMap.get('DEFAULT') ?? 4.0;
 
+  const recommended = [];
+  const ineligible = [];
+
+  for (const cand of candidatesRes.rows) {
+    const leaveInfo = onLeaveMap.get(cand.id);
+    const regularConflict = regularBusyMap.get(cand.id);
+    const subConflict = subBusyMap.get(cand.id);
+    const regularHours = regularLoadMap.get(cand.id) || 0;
+    const subHours = subLoadMap.get(cand.id) || 0;
+    const currentDailyHours = Number((regularHours + subHours).toFixed(2));
+    const maxDailyHours = capMap.get(cand.department) ?? defaultCap;
+
+    const domainCheck = doesDomainMatch(cand.subject_domains, slot.subject_domain, slot.subject_name);
+    const sameDepartment =
+      cand.department === slot.batch_department || cand.department === slot.original_department;
+
+    if (leaveInfo) {
+      ineligible.push({
+        ...cand,
+        currentDailyHours,
+        maxDailyHours,
+        domainMatch: domainCheck.matched,
+        reason: `On ${leaveInfo.leave_type} leave (${leaveInfo.status}) on ${slot.substitution_date}`,
+      });
+      continue;
+    }
+
+    if (regularConflict) {
+      ineligible.push({
+        ...cand,
+        currentDailyHours,
+        maxDailyHours,
+        domainMatch: domainCheck.matched,
+        reason: `Busy teaching ${regularConflict.subject_name} for ${regularConflict.batch_name} (${regularConflict.classroom})`,
+      });
+      continue;
+    }
+
+    if (subConflict) {
+      ineligible.push({
+        ...cand,
+        currentDailyHours,
+        maxDailyHours,
+        domainMatch: domainCheck.matched,
+        reason: `Already assigned substitution for ${subConflict.batch_name} (${subConflict.classroom})`,
+      });
+      continue;
+    }
+
+    if (currentDailyHours + slot.duration_hours > maxDailyHours) {
+      ineligible.push({
+        ...cand,
+        currentDailyHours,
+        maxDailyHours,
+        domainMatch: domainCheck.matched,
+        reason: `Daily teaching limit reached (${currentDailyHours}/${maxDailyHours} hrs)`,
+      });
+      continue;
+    }
+
+    const remainingCapacity = Number((maxDailyHours - currentDailyHours).toFixed(2));
+    const score =
+      (domainCheck.matched ? 100 : 0) +
+      (sameDepartment ? 30 : 0) +
+      remainingCapacity * 10;
+// draft
