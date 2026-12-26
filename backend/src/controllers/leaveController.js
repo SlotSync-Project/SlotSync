@@ -384,3 +384,53 @@ async function getLeavesDashboard(req, res) {
          lr.review_notes,
          lr.reviewed_at,
          rev.name AS reviewed_by_name,
+         lr.created_at
+       FROM leave_requests lr
+       JOIN users u ON lr.faculty_id = u.id
+       LEFT JOIN users rev ON lr.reviewed_by = rev.id
+       ${leaveWhere}
+       ORDER BY 
+         CASE lr.status WHEN 'pending' THEN 1 WHEN 'approved' THEN 2 WHEN 'active' THEN 2 ELSE 3 END,
+         lr.created_at DESC`,
+      leaveValues
+    );
+
+    const leaveIds = leavesRes.rows.map((l) => l.id);
+    let slotsByLeave = new Map();
+
+    if (leaveIds.length > 0) {
+      const subsRes = await query(
+        `SELECT 
+           sub.id,
+           sub.leave_id,
+           sub.schedule_id,
+           to_char(sub.substitution_date, 'YYYY-MM-DD') AS substitution_date,
+           sub.original_faculty_id,
+           sub.substitute_faculty_id,
+           sub.status,
+           sub.notes,
+           sub.responded_at,
+           subUser.name AS substitute_name,
+           subUser.email AS substitute_email,
+           subUser.faculty_id AS substitute_code,
+           sc.day_of_week,
+           sc.time_slot_id,
+           ts.slot_number,
+           ts.label AS slot_label,
+           to_char(ts.start_time, 'HH24:MI') AS start_time,
+           to_char(ts.end_time, 'HH24:MI') AS end_time,
+           ts.duration_hours::float AS duration_hours,
+           b.name AS batch_name,
+           b.classroom,
+           subj.code AS subject_code,
+           subj.name AS subject_name,
+           subj.domain AS subject_domain
+         FROM substitutions sub
+         JOIN schedules sc ON sub.schedule_id = sc.id
+         JOIN time_slots ts ON sc.time_slot_id = ts.id
+         JOIN batches b ON sc.batch_id = b.id
+         JOIN subjects subj ON sc.subject_id = subj.id
+         LEFT JOIN users subUser ON sub.substitute_faculty_id = subUser.id
+         WHERE sub.leave_id = ANY($1::int[])
+         ORDER BY sub.substitution_date ASC, ts.slot_number ASC`,
+        [leaveIds]
