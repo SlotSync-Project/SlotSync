@@ -187,4 +187,82 @@ async function computeRecommendationsForSlot(subId, queryFn) {
       (domainCheck.matched ? 100 : 0) +
       (sameDepartment ? 30 : 0) +
       remainingCapacity * 10;
-// draft
+
+    recommended.push({
+      ...cand,
+      currentDailyHours,
+      maxDailyHours,
+      remainingCapacity,
+      domainMatch: domainCheck.matched,
+      matchedDomain: domainCheck.matchedDomain,
+      sameDepartment,
+      score: Number(score.toFixed(1)),
+      matchReasons: [
+        domainCheck.matched ? `Domain match: ${domainCheck.matchedDomain}` : 'Cross-domain backup',
+        sameDepartment ? 'Same department' : 'Inter-departmental',
+        `Free in ${slot.slot_label} (${currentDailyHours}/${maxDailyHours} hrs used)`,
+      ],
+    });
+  }
+
+  recommended.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    if (a.currentDailyHours !== b.currentDailyHours) return a.currentDailyHours - b.currentDailyHours;
+    return a.name.localeCompare(b.name);
+  });
+
+  return { slot, recommended, ineligible };
+}
+
+async function createLeave(req, res) {
+  const client = await pool.connect();
+  try {
+    const validation = validateLeaveInput(req.body);
+    if (!validation.valid) {
+      return res.status(400).json({
+        success: false,
+        message: validation.message,
+        errors: validation.errors,
+      });
+    }
+
+    const { start_date, end_date, leave_type, reason } = req.body;
+    const targetFacultyId = req.user.id;
+
+    const cleanStart = String(start_date).slice(0, 10);
+    const cleanEnd = end_date ? String(end_date).slice(0, 10) : cleanStart;
+    const normalizedType = leave_type.toLowerCase().trim();
+
+    const dates = expandDateRange(cleanStart, cleanEnd, 31);
+    if (dates.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid date range (end date must be on or after start date, max 31 days)',
+      });
+    }
+
+    await client.query('BEGIN');
+
+    const facRes = await client.query(
+      `SELECT id, name, department, role, is_active FROM users WHERE id = $1`,
+      [targetFacultyId]
+    );
+    if (facRes.rowCount === 0 || !facRes.rows[0].is_active || facRes.rows[0].role !== 'faculty') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({
+        success: false,
+        message: 'Leave requests can only be submitted for active faculty members',
+      });
+    }
+    const facultyUser = facRes.rows[0];
+
+    const overlapRes = await client.query(
+      `SELECT id, to_char(start_date, 'YYYY-MM-DD') AS start_date, to_char(end_date, 'YYYY-MM-DD') AS end_date, status
+       FROM leave_requests
+       WHERE faculty_id = $1 AND status IN ('pending', 'approved', 'active')
+         AND NOT ($3::date < start_date OR $2::date > end_date)`,
+      [targetFacultyId, cleanStart, cleanEnd]
+    );
+
+    if (overlapRes.rowCount > 0) {
+      await client.query('ROLLBACK');
