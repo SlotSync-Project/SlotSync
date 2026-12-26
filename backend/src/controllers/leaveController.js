@@ -508,3 +508,105 @@ async function getLeavesDashboard(req, res) {
   }
 }
 
+async function reviewLeave(req, res) {
+  const client = await pool.connect();
+  try {
+    const { id } = req.params;
+    const { decision, review_notes } = req.body;
+
+    if (!['approved', 'rejected'].includes(decision)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Decision must be either "approved" or "rejected"',
+      });
+    }
+
+    await client.query('BEGIN');
+
+    const leaveRes = await client.query(
+      `SELECT lr.*, to_char(lr.start_date, 'YYYY-MM-DD') AS s_date, to_char(lr.end_date, 'YYYY-MM-DD') AS e_date, u.name AS faculty_name
+       FROM leave_requests lr
+       JOIN users u ON lr.faculty_id = u.id
+       WHERE lr.id = $1`,
+      [id]
+    );
+
+    if (leaveRes.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, message: 'Leave request not found' });
+    }
+
+    const leave = leaveRes.rows[0];
+    if (leave.status !== 'pending') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({
+        success: false,
+        message: `Leave request has already been ${leave.status}`,
+      });
+    }
+
+    const updated = await client.query(
+      `UPDATE leave_requests
+       SET status = $1,
+           reviewed_by = $2,
+           review_notes = $3,
+           reviewed_at = CURRENT_TIMESTAMP,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $4
+       RETURNING id, status, review_notes, reviewed_at`,
+      [decision, req.user.id, review_notes ? review_notes.trim() : null, id]
+    );
+
+    if (decision === 'rejected') {
+      await client.query(`DELETE FROM substitutions WHERE leave_id = $1`, [id]);
+    }
+
+    if (decision === 'approved') {
+      const freed = await client.query(
+        `UPDATE substitutions SET substitute_faculty_id = NULL, status = 'unassigned', updated_at = CURRENT_TIMESTAMP
+         WHERE substitute_faculty_id = $1 AND substitution_date BETWEEN $2::date AND $3::date
+         RETURNING id`,
+        [leave.faculty_id, leave.s_date, leave.e_date]
+      );
+      if (freed.rowCount > 0) {
+        await client.query(
+          `INSERT INTO notifications (user_id, type, title, message, metadata)
+           VALUES ($1, 'info', 'Substitute needed again', $2, '{}')`,
+          [req.user.id, `${leave.faculty_name} is now on leave, so ${freed.rowCount} substitution slot(s) need a new substitute.`]
+        );
+      }
+    }
+
+    const dateLabel =
+      leave.s_date === leave.e_date ? leave.s_date : `${leave.s_date} to ${leave.e_date}`;
+    const noteSuffix = review_notes ? ` Note: ${review_notes.trim()}` : '';
+
+    await client.query(
+      `INSERT INTO notifications (user_id, type, title, message, metadata)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [
+        leave.faculty_id,
+        decision === 'approved' ? 'leave_approved' : 'leave_rejected',
+        decision === 'approved' ? 'Leave Request Approved' : 'Leave Request Rejected',
+        `Your ${leave.leave_type} leave for ${dateLabel} was ${decision} by ${req.user.name}.${noteSuffix}`,
+        JSON.stringify({ leave_id: leave.id, decision }),
+      ]
+    );
+
+    await client.query('COMMIT');
+
+    return res.status(200).json({
+      success: true,
+      message:
+        decision === 'approved'
+          ? `Leave approved for ${leave.faculty_name}. You can now allot substitute faculty for disrupted slots.`
+          : `Leave request rejected for ${leave.faculty_name}.`,
+      data: updated.rows[0],
+    });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error('Review Leave Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to review leave request',
+      error: err.message,
