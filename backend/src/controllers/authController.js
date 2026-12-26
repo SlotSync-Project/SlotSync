@@ -185,4 +185,46 @@ async function login(req, res) {
     return res.status(500).json({
       success: false,
       message: 'Server error during login',
-// draft
+      error: err.message,
+    });
+  }
+}
+
+async function getMe(req, res) {
+  try {
+    return res.status(200).json({
+      success: true,
+      user: req.user,
+    });
+  } catch (err) {
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to retrieve user profile',
+    });
+  }
+}
+
+async function updateProfile(req, res) {
+  try {
+    const { name, phone, designation, subject_domains, currentPassword, newPassword } = req.body;
+    const userId = req.user.id;
+
+    const validation = validateProfileUpdate(req.body);
+    if (!validation.valid) {
+      return res.status(400).json({
+        success: false,
+        message: validation.message,
+        errors: validation.errors,
+      });
+    }
+
+    const fields = [];
+    const values = [];
+    let idx = 1;
+
+    if (name) {
+      fields.push(`name = $${idx++}`);
+      values.push(name.trim());
+    }
+
+    if (phone !== undefined) {
