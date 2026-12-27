@@ -110,3 +110,114 @@ async function getChecklist(req, res) {
     const { batch_id, subject_id } = req.query;
     if (!batch_id || !subject_id) {
       return res.status(400).json({
+        success: false,
+        message: 'batch_id and subject_id are required',
+      });
+    }
+
+    const topicsRes = await query(
+      `SELECT 
+         st.id,
+         st.subject_id,
+         st.unit_number,
+         st.unit_title,
+         st.topic_title,
+         st.sequence_order,
+         (tc.id IS NOT NULL) AS completed,
+         to_char(tc.completed_date, 'YYYY-MM-DD') AS completed_date,
+         u.name AS completed_by_name
+       FROM syllabus_topics st
+       LEFT JOIN topic_completions tc
+         ON tc.syllabus_topic_id = st.id AND tc.batch_id = $1
+       LEFT JOIN users u ON tc.completed_by = u.id
+       WHERE st.subject_id = $2
+       ORDER BY st.unit_number ASC, st.sequence_order ASC, st.id ASC`,
+      [batch_id, subject_id]
+    );
+
+    const unitsMap = new Map();
+    for (const t of topicsRes.rows) {
+      if (!unitsMap.has(t.unit_number)) {
+        unitsMap.set(t.unit_number, {
+          unit_number: t.unit_number,
+          unit_title: t.unit_title,
+          total_topics: 0,
+          completed_topics: 0,
+          topics: [],
+        });
+      }
+      const unit = unitsMap.get(t.unit_number);
+      unit.total_topics += 1;
+      if (t.completed) unit.completed_topics += 1;
+      unit.topics.push(t);
+    }
+
+    const units = Array.from(unitsMap.values()).map((u) => ({
+      ...u,
+      completion_percent:
+        u.total_topics > 0 ? Math.round((u.completed_topics / u.total_topics) * 100) : 0,
+    }));
+
+    const total = topicsRes.rows.length;
+    const completed = topicsRes.rows.filter((t) => t.completed).length;
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        total_topics: total,
+        completed_topics: completed,
+        pending_topics: Math.max(0, total - completed),
+        completion_percent: total > 0 ? Math.round((completed / total) * 100) : 0,
+        units,
+      },
+    });
+  } catch (err) {
+    console.error('Get Syllabus Checklist Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to load syllabus checklist',
+      error: err.message,
+    });
+  }
+}
+
+async function addSyllabusTopic(req, res) {
+  try {
+    const validation = validateSyllabusTopicInput(req.body);
+    if (!validation.valid) {
+      return res.status(400).json({
+        success: false,
+        message: validation.message,
+        errors: validation.errors,
+      });
+    }
+
+    const { subject_id, unit_number, unit_title, topic_title } = req.body;
+
+    const seqRes = await query(
+      `SELECT COALESCE(MAX(sequence_order), 0)::int + 1 AS next_seq
+       FROM syllabus_topics
+       WHERE subject_id = $1 AND unit_number = $2`,
+      [subject_id, unit_number]
+    );
+
+    const insertRes = await query(
+      `INSERT INTO syllabus_topics (subject_id, unit_number, unit_title, topic_title, sequence_order)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING *`,
+      [
+        parseInt(subject_id, 10),
+        parseInt(unit_number, 10),
+        unit_title.trim(),
+        topic_title.trim(),
+        seqRes.rows[0].next_seq,
+      ]
+    );
+
+    return res.status(201).json({
+      success: true,
+      message: 'Syllabus topic added',
+      data: insertRes.rows[0],
+    });
+  } catch (err) {
+    console.error('Add Syllabus Topic Error:', err);
