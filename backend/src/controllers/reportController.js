@@ -104,4 +104,103 @@ async function getAuditReport(req, res) {
            FROM lecture_logs ll
            WHERE ll.faculty_id = u.id
              AND ll.lecture_date BETWEEN $1::date AND $2::date
-// draft
+         ), 0) AS lectures_conducted,
+         COALESCE((
+           SELECT SUM(COALESCE(ts.duration_hours, 1.0))::float
+           FROM lecture_logs ll
+           LEFT JOIN time_slots ts ON ll.time_slot_id = ts.id
+           WHERE ll.faculty_id = u.id
+             AND ll.lecture_date BETWEEN $1::date AND $2::date
+         ), 0) AS conducted_hours,
+         COALESCE((
+           SELECT COUNT(*)::int
+           FROM substitutions s
+           JOIN leave_requests lr ON s.leave_id = lr.id
+           WHERE s.substitute_faculty_id = u.id
+             AND lr.status IN ('approved', 'active')
+             AND s.status IN ('assigned', 'accepted')
+             AND s.substitution_date BETWEEN $1::date AND $2::date
+         ), 0) AS substitutions_covered,
+         COALESCE((
+           SELECT COUNT(*)::int
+           FROM leave_requests lr
+           WHERE lr.faculty_id = u.id
+             AND lr.status IN ('approved', 'active')
+             AND NOT ($2::date < lr.start_date OR $1::date > lr.end_date)
+         ), 0) AS approved_leaves_count,
+         COALESCE((
+           SELECT COUNT(*)::int
+           FROM substitutions s
+           JOIN leave_requests lr ON s.leave_id = lr.id
+           WHERE s.original_faculty_id = u.id
+             AND lr.status IN ('approved', 'active')
+             AND s.substitution_date BETWEEN $1::date AND $2::date
+         ), 0) AS disrupted_slots_count
+       FROM users u
+       WHERE u.role = 'faculty' AND u.is_active = TRUE
+       ${facFilter}
+       ORDER BY u.department ASC, u.name ASC`,
+      facParams
+    );
+
+    // 3. Period Leave & Substitution Summary
+    const leaveDeptFilter = department ? `AND u.department = $3` : '';
+    const leaveSummaryRes = await query(
+      `SELECT 
+         COUNT(*)::int AS total_leaves,
+         COUNT(*) FILTER (WHERE lr.status = 'pending')::int AS pending_leaves,
+         COUNT(*) FILTER (WHERE lr.status IN ('approved', 'active'))::int AS approved_leaves,
+         COUNT(*) FILTER (WHERE lr.status = 'rejected')::int AS rejected_leaves
+       FROM leave_requests lr
+       JOIN users u ON lr.faculty_id = u.id
+       WHERE NOT ($2::date < lr.start_date OR $1::date > lr.end_date)
+       ${leaveDeptFilter}`,
+      facParams
+    );
+
+    const subSummaryRes = await query(
+      `SELECT 
+         COUNT(*)::int AS total_disrupted_slots,
+         COUNT(*) FILTER (WHERE s.status IN ('assigned', 'accepted'))::int AS covered_slots,
+         COUNT(*) FILTER (WHERE s.status IN ('unassigned', 'declined'))::int AS uncovered_slots
+       FROM substitutions s
+       JOIN leave_requests lr ON s.leave_id = lr.id
+       JOIN users u ON s.original_faculty_id = u.id
+       WHERE lr.status IN ('approved', 'active')
+         AND s.substitution_date BETWEEN $1::date AND $2::date
+       ${leaveDeptFilter}`,
+      facParams
+    );
+
+    const departmentsRes = await query(
+      `SELECT DISTINCT department FROM batches ORDER BY department ASC`
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        period,
+        startDate,
+        endDate,
+        departments: departmentsRes.rows.map((r) => r.department),
+        summary: {
+          ...leaveSummaryRes.rows[0],
+          ...subSummaryRes.rows[0],
+        },
+        syllabusCoverage,
+        facultyAudit: facultyAuditRes.rows,
+      },
+    });
+  } catch (err) {
+    console.error('Audit Report Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to generate departmental audit report',
+      error: err.message,
+    });
+  }
+}
+
+module.exports = {
+  getAuditReport,
+};
