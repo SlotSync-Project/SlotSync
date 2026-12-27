@@ -587,3 +587,34 @@ async function createSchedule(req, res) {
 
 async function deleteSchedule(req, res) {
   try {
+    const { id } = req.params;
+    const result = await query(`DELETE FROM schedules WHERE id = $1 RETURNING id`, [id]);
+    if (result.rowCount === 0) {
+      return res.status(404).json({ success: false, message: 'Schedule entry not found' });
+    }
+    return res.status(200).json({
+      success: true,
+      message: 'Schedule entry removed successfully',
+    });
+  } catch (err) {
+    console.error('Delete Schedule Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to remove schedule entry',
+      error: err.message,
+    });
+  }
+}
+
+module.exports = {
+  getMetadata,
+  createBatch,
+  deleteBatch,
+  createSubject,
+  deleteSubject,
+  updateDailyCap,
+  getSchedules,
+  checkFacultyAvailability,
+  createSchedule,
+  deleteSchedule,
+};
