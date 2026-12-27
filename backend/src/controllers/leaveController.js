@@ -805,3 +805,119 @@ async function respondToSubstitution(req, res) {
         message: 'Forbidden: Only the allotted substitute faculty can acknowledge this duty',
       });
     }
+
+    const nextStatus = action === 'accept' ? 'accepted' : 'declined';
+    const updated = await client.query(
+      `UPDATE substitutions
+       SET status = $1,
+           notes = COALESCE($2, notes),
+           responded_at = CURRENT_TIMESTAMP,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $3
+       RETURNING *`,
+      [nextStatus, notes ? notes.trim() : null, subId]
+    );
+
+    if (sub.requested_by) {
+      await client.query(
+        `INSERT INTO notifications (user_id, type, title, message, metadata)
+         VALUES ($1, 'info', $2, $3, $4)`,
+        [
+          sub.requested_by,
+          `Substitution ${action === 'accept' ? 'Acknowledged' : 'Declined'}`,
+          `${req.user.name} ${action === 'accept' ? 'acknowledged' : 'declined'} the allotted substitution for ${sub.batch_name} (${sub.subject_name}) on ${sub.s_date}.`,
+          JSON.stringify({ substitution_id: Number(subId) }),
+        ]
+      );
+    }
+
+    await client.query('COMMIT');
+
+    return res.status(200).json({
+      success: true,
+      message:
+        action === 'accept'
+          ? 'Substitution duty acknowledged and confirmed.'
+          : 'Substitution duty declined. HOD has been notified to reassign.',
+      data: updated.rows[0],
+    });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error('Respond Substitution Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to update substitution acknowledgement',
+      error: err.message,
+    });
+  } finally {
+    client.release();
+  }
+}
+
+async function cancelLeave(req, res) {
+  const client = await pool.connect();
+  try {
+    const { id } = req.params;
+    await client.query('BEGIN');
+
+    const leaveRes = await client.query(`SELECT * FROM leave_requests WHERE id = $1`, [id]);
+    if (leaveRes.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, message: 'Leave request not found' });
+    }
+
+    const leave = leaveRes.rows[0];
+    if (!['admin', 'hod'].includes(req.user.role) && leave.faculty_id !== req.user.id) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: You can only cancel your own leave requests',
+      });
+    }
+
+    if (['cancelled', 'rejected'].includes(leave.status)) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ success: false, message: `Leave is already ${leave.status}` });
+    }
+
+    await client.query(
+      `UPDATE leave_requests SET status = 'cancelled', updated_at = CURRENT_TIMESTAMP WHERE id = $1`,
+      [id]
+    );
+    await client.query(
+      `INSERT INTO notifications (user_id, type, title, message, metadata)
+       SELECT substitute_faculty_id, 'info', 'Substitution cancelled',
+              'Your substitute duty on ' || to_char(substitution_date, 'YYYY-MM-DD') || ' is cancelled because the leave was withdrawn.', '{}'
+       FROM substitutions WHERE leave_id = $1 AND substitute_faculty_id IS NOT NULL`,
+      [id]
+    );
+    await client.query(`DELETE FROM substitutions WHERE leave_id = $1`, [id]);
+
+    await client.query('COMMIT');
+
+    return res.status(200).json({
+      success: true,
+      message: 'Leave request cancelled and scheduled lectures restored.',
+    });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error('Cancel Leave Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to cancel leave request',
+      error: err.message,
+    });
+  } finally {
+    client.release();
+  }
+}
+
+module.exports = {
+  createLeave,
+  getLeavesDashboard,
+  reviewLeave,
+  getRecommendations,
+  assignSubstitute,
+  respondToSubstitution,
+  cancelLeave,
+};
