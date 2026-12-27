@@ -207,4 +207,70 @@ async function updateDailyCap(req, res) {
       `INSERT INTO department_settings (department, max_daily_hours, updated_at)
        VALUES ($1, $2, CURRENT_TIMESTAMP)
        ON CONFLICT (department)
-// draft
+       DO UPDATE SET max_daily_hours = EXCLUDED.max_daily_hours, updated_at = CURRENT_TIMESTAMP
+       RETURNING id, department, max_daily_hours::float AS max_daily_hours, updated_at`,
+      [dept, hours]
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: `Daily teaching limit for "${dept}" set to ${hours} hrs/day`,
+      data: result.rows[0],
+    });
+  } catch (err) {
+    console.error('Update Daily Cap Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to update daily teaching hours cap',
+      error: err.message,
+    });
+  }
+}
+
+async function getSchedules(req, res) {
+  try {
+    const { batch_id, faculty_id, day_of_week, department } = req.query;
+
+    const conditions = [];
+    const values = [];
+    let idx = 1;
+
+    if (batch_id) {
+      conditions.push(`sc.batch_id = $${idx++}`);
+      values.push(parseInt(batch_id, 10));
+    }
+    if (faculty_id) {
+      conditions.push(`sc.faculty_id = $${idx++}`);
+      values.push(parseInt(faculty_id, 10));
+    }
+    if (day_of_week) {
+      conditions.push(`sc.day_of_week = $${idx++}`);
+      values.push(day_of_week.trim());
+    }
+    if (department && department !== 'all') {
+      conditions.push(`b.department = $${idx++}`);
+      values.push(department.trim());
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+    const result = await query(
+      `SELECT 
+         sc.id,
+         sc.batch_id,
+         b.name AS batch_name,
+         b.classroom,
+         b.department AS batch_department,
+         b.semester,
+         sc.subject_id,
+         sub.code AS subject_code,
+         sub.name AS subject_name,
+         sub.domain AS subject_domain,
+         sc.faculty_id,
+         u.name AS faculty_name,
+         u.faculty_id AS faculty_code,
+         u.department AS faculty_department,
+         u.subject_domains AS faculty_domains,
+         sc.day_of_week,
+         sc.time_slot_id,
+         ts.slot_number,
