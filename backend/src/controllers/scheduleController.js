@@ -520,3 +520,70 @@ async function createSchedule(req, res) {
     const loadRes = await client.query(
       `SELECT COALESCE(SUM(ts.duration_hours), 0)::float AS current_hours
        FROM schedules sc
+       JOIN time_slots ts ON sc.time_slot_id = ts.id
+       WHERE sc.faculty_id = $1 AND sc.day_of_week = $2`,
+      [faculty_id, day_of_week]
+    );
+    const currentHours = loadRes.rows[0].current_hours;
+    const maxDailyHours = await getDepartmentDailyCap(
+      faculty.department,
+      (sql, params) => client.query(sql, params)
+    );
+
+    if (currentHours + slot.duration_hours > maxDailyHours) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({
+        success: false,
+        clashType: 'DAILY_HOUR_CAP',
+        message: `Daily teaching limit exceeded: ${faculty.name} already has ${currentHours} hrs scheduled on ${day_of_week} (Department cap: ${maxDailyHours} hrs/day).`,
+      });
+    }
+
+    // Insert validated clash-free schedule entry
+    const insertRes = await client.query(
+      `INSERT INTO schedules (batch_id, subject_id, faculty_id, day_of_week, time_slot_id, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING id`,
+      [batch_id, subject_id, faculty_id, day_of_week, time_slot_id, req.user.id]
+    );
+
+    await client.query('COMMIT');
+
+    const fullRow = await query(
+      `SELECT 
+         sc.id, sc.batch_id, b.name AS batch_name, b.classroom, b.department AS batch_department, b.semester,
+         sc.subject_id, sub.code AS subject_code, sub.name AS subject_name, sub.domain AS subject_domain,
+         sc.faculty_id, u.name AS faculty_name, u.faculty_id AS faculty_code,
+         sc.day_of_week, sc.time_slot_id, ts.slot_number, ts.label AS slot_label,
+         to_char(ts.start_time, 'HH24:MI') AS start_time,
+         to_char(ts.end_time, 'HH24:MI') AS end_time,
+         ts.duration_hours::float AS duration_hours
+       FROM schedules sc
+       JOIN batches b ON sc.batch_id = b.id
+       JOIN subjects sub ON sc.subject_id = sub.id
+       JOIN users u ON sc.faculty_id = u.id
+       JOIN time_slots ts ON sc.time_slot_id = ts.id
+       WHERE sc.id = $1`,
+      [insertRes.rows[0].id]
+    );
+
+    return res.status(201).json({
+      success: true,
+      message: `Lecture scheduled for ${batch.name} (${batch.classroom}) with ${faculty.name}`,
+      data: fullRow.rows[0],
+    });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error('Create Schedule Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to create schedule entry',
+      error: err.message,
+    });
+  } finally {
+    client.release();
+  }
+}
+
+async function deleteSchedule(req, res) {
+  try {
