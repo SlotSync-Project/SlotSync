@@ -429,3 +429,94 @@ async function createSchedule(req, res) {
       client.query(`SELECT id, name, role, department, is_active FROM users WHERE id = $1`, [faculty_id]),
       client.query(`SELECT id, label, to_char(start_time, 'HH24:MI') AS start_time, to_char(end_time, 'HH24:MI') AS end_time, duration_hours::float AS duration_hours FROM time_slots WHERE id = $1`, [time_slot_id]),
     ]);
+
+    if (batchRes.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, message: 'Batch not found' });
+    }
+    if (subjectRes.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, message: 'Subject not found' });
+    }
+    if (facultyRes.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, message: 'Faculty member not found' });
+    }
+    if (slotRes.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, message: 'Time slot not found' });
+    }
+
+    const batch = batchRes.rows[0];
+    const faculty = facultyRes.rows[0];
+    const slot = slotRes.rows[0];
+
+    if (!faculty.is_active || faculty.role !== 'faculty') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({
+        success: false,
+        message: 'Only active faculty members can be assigned to teaching slots',
+      });
+    }
+
+    // Rule 1: Batch / Permanent Classroom Clash Check
+    const batchClash = await client.query(
+      `SELECT sc.id, sub.name AS subject_name, u.name AS faculty_name
+       FROM schedules sc
+       JOIN subjects sub ON sc.subject_id = sub.id
+       JOIN users u ON sc.faculty_id = u.id
+       WHERE sc.batch_id = $1 AND sc.day_of_week = $2 AND sc.time_slot_id = $3`,
+      [batch_id, day_of_week, time_slot_id]
+    );
+
+    if (batchClash.rowCount > 0) {
+      await client.query('ROLLBACK');
+      const existing = batchClash.rows[0];
+      return res.status(409).json({
+        success: false,
+        clashType: 'BATCH_CLASH',
+        message: `Batch & classroom clash: ${batch.name} (${batch.classroom}) already has "${existing.subject_name}" with ${existing.faculty_name} during ${slot.label} on ${day_of_week}.`,
+      });
+    }
+
+    // Rule 2: Faculty Double-Booking Prevention
+    const facultyClash = await client.query(
+      `SELECT sc.id, b.name AS batch_name, b.classroom, sub.name AS subject_name
+       FROM schedules sc
+       JOIN batches b ON sc.batch_id = b.id
+       JOIN subjects sub ON sc.subject_id = sub.id
+       WHERE sc.faculty_id = $1 AND sc.day_of_week = $2 AND sc.time_slot_id = $3`,
+      [faculty_id, day_of_week, time_slot_id]
+    );
+
+    if (facultyClash.rowCount > 0) {
+      await client.query('ROLLBACK');
+      const existing = facultyClash.rows[0];
+      return res.status(409).json({
+        success: false,
+        clashType: 'FACULTY_DOUBLE_BOOKING',
+        message: `Double-booking prevented: ${faculty.name} is already teaching "${existing.subject_name}" for batch ${existing.batch_name} (${existing.classroom}) during ${slot.label} (${slot.start_time}-${slot.end_time}) on ${day_of_week}.`,
+      });
+    }
+
+    const dutyClash = await client.query(
+      `SELECT to_char(s.substitution_date, 'YYYY-MM-DD') AS d
+       FROM substitutions s JOIN schedules sc ON sc.id = s.schedule_id
+       WHERE s.substitute_faculty_id = $1 AND sc.day_of_week = $2 AND sc.time_slot_id = $3
+         AND s.substitution_date >= CURRENT_DATE AND s.status IN ('assigned', 'pending', 'accepted')
+       ORDER BY s.substitution_date LIMIT 1`,
+      [faculty_id, day_of_week, time_slot_id]
+    );
+    if (dutyClash.rowCount > 0) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({
+        success: false,
+        clashType: 'SUBSTITUTION_CLASH',
+        message: `${faculty.name} has a substitute duty in this period on ${dutyClash.rows[0].d}.`,
+      });
+    }
+
+    // Rule 3: Daily Teaching Hours Cap Enforcement
+    const loadRes = await client.query(
+      `SELECT COALESCE(SUM(ts.duration_hours), 0)::float AS current_hours
+       FROM schedules sc
