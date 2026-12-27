@@ -221,3 +221,91 @@ async function addSyllabusTopic(req, res) {
     });
   } catch (err) {
     console.error('Add Syllabus Topic Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to add syllabus topic',
+      error: err.message,
+    });
+  }
+}
+
+async function deleteSyllabusTopic(req, res) {
+  try {
+    const { id } = req.params;
+    const del = await query(`DELETE FROM syllabus_topics WHERE id = $1 RETURNING id`, [id]);
+    if (del.rowCount === 0) {
+      return res.status(404).json({ success: false, message: 'Syllabus topic not found' });
+    }
+    return res.status(200).json({ success: true, message: 'Syllabus topic deleted' });
+  } catch (err) {
+    console.error('Delete Syllabus Topic Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to delete syllabus topic',
+      error: err.message,
+    });
+  }
+}
+
+async function teaches(facultyId, batchId, subjectId) {
+  const r = await query(
+    `SELECT 1 FROM schedules WHERE faculty_id = $1 AND batch_id = $2 AND subject_id = $3
+     UNION ALL
+     SELECT 1 FROM substitutions s JOIN schedules sc ON sc.id = s.schedule_id
+     WHERE s.substitute_faculty_id = $1 AND sc.batch_id = $2 AND sc.subject_id = $3
+     LIMIT 1`,
+    [facultyId, batchId, subjectId]
+  );
+  return r.rowCount > 0;
+}
+
+async function toggleTopicCompletion(req, res) {
+  try {
+    const { batch_id, syllabus_topic_id, completed, completed_date } = req.body;
+    if (!batch_id || !syllabus_topic_id || typeof completed !== 'boolean') {
+      return res.status(400).json({
+        success: false,
+        message: 'batch_id, syllabus_topic_id, and completed (boolean) are required',
+      });
+    }
+
+    if (req.user.role === 'faculty') {
+      const t = await query('SELECT subject_id FROM syllabus_topics WHERE id = $1', [syllabus_topic_id]);
+      if (!t.rowCount || !(await teaches(req.user.id, batch_id, t.rows[0].subject_id))) {
+        return res.status(403).json({ success: false, message: 'You can update topics only for classes you teach' });
+      }
+    }
+    if (completed_date && String(completed_date).slice(0, 10) > todayIST()) {
+      return res.status(400).json({ success: false, message: 'Completion date cannot be in the future' });
+    }
+
+    const cleanDate = completed_date
+      ? String(completed_date).slice(0, 10)
+      : todayIST();
+
+    if (completed) {
+      await query(
+        `INSERT INTO topic_completions (batch_id, syllabus_topic_id, completed_by, completed_date)
+         VALUES ($1, $2, $3, $4::date)
+         ON CONFLICT (batch_id, syllabus_topic_id)
+         DO UPDATE SET completed_by = EXCLUDED.completed_by, completed_date = EXCLUDED.completed_date`,
+        [batch_id, syllabus_topic_id, req.user.id, cleanDate]
+      );
+    } else {
+      await query(
+        `DELETE FROM topic_completions WHERE batch_id = $1 AND syllabus_topic_id = $2`,
+        [batch_id, syllabus_topic_id]
+      );
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: completed ? 'Topic marked as covered' : 'Topic marked as pending',
+    });
+  } catch (err) {
+    console.error('Toggle Topic Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to update topic coverage',
+      error: err.message,
+// draft
