@@ -360,3 +360,72 @@ async function checkFacultyAvailability(req, res) {
     const busyMap = new Map(busyRes.rows.map((r) => [r.faculty_id, r]));
     const loadMap = new Map(dailyLoadRes.rows.map((r) => [r.faculty_id, r.total_hours]));
     const capMap = new Map(settingsRes.rows.map((r) => [r.department, r.max_daily_hours]));
+    const defaultCap = capMap.get('DEFAULT') ?? 4.0;
+
+    const availability = facultyRes.rows.map((fac) => {
+      const conflict = busyMap.get(fac.id);
+      const currentHours = loadMap.get(fac.id) || 0;
+      const maxHours = capMap.get(fac.department) ?? defaultCap;
+      const willExceedCap = currentHours + slot.duration_hours > maxHours;
+
+      let statusReason = 'Available';
+      if (conflict) {
+        statusReason = `Busy in ${conflict.batch_name} (${conflict.classroom})`;
+      } else if (willExceedCap) {
+        statusReason = `Daily cap reached (${currentHours}/${maxHours} hrs)`;
+      }
+
+      return {
+        ...fac,
+        isBusyInSlot: Boolean(conflict),
+        conflictDetail: conflict || null,
+        currentDailyHours: currentHours,
+        maxDailyHours: maxHours,
+        willExceedCap,
+        available: !conflict && !willExceedCap,
+        statusReason,
+      };
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: availability,
+    });
+  } catch (err) {
+    console.error('Check Availability Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to check faculty availability',
+      error: err.message,
+    });
+  }
+}
+
+async function createSchedule(req, res) {
+  const client = await pool.connect();
+  try {
+    const { batch_id, subject_id, faculty_id, day_of_week, time_slot_id } = req.body;
+
+    if (!batch_id || !subject_id || !faculty_id || !day_of_week || !time_slot_id) {
+      return res.status(400).json({
+        success: false,
+        message: 'Batch, subject, faculty, day of week, and time slot are all required',
+      });
+    }
+
+    if (!DAYS_OF_WEEK.includes(day_of_week)) {
+      return res.status(400).json({
+        success: false,
+        message: `Day of week must be one of: ${DAYS_OF_WEEK.join(', ')}`,
+      });
+    }
+
+    await client.query('BEGIN');
+
+    // Verify entities exist
+    const [batchRes, subjectRes, facultyRes, slotRes] = await Promise.all([
+      client.query(`SELECT id, name, classroom, department FROM batches WHERE id = $1`, [batch_id]),
+      client.query(`SELECT id, code, name, domain FROM subjects WHERE id = $1`, [subject_id]),
+      client.query(`SELECT id, name, role, department, is_active FROM users WHERE id = $1`, [faculty_id]),
+      client.query(`SELECT id, label, to_char(start_time, 'HH24:MI') AS start_time, to_char(end_time, 'HH24:MI') AS end_time, duration_hours::float AS duration_hours FROM time_slots WHERE id = $1`, [time_slot_id]),
+    ]);
