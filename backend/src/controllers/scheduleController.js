@@ -78,3 +78,133 @@ async function createBatch(req, res) {
       ]
     );
 
+    return res.status(201).json({
+      success: true,
+      message: `Batch "${result.rows[0].name}" mapped to permanent classroom "${result.rows[0].classroom}"`,
+      data: result.rows[0],
+    });
+  } catch (err) {
+    console.error('Create Batch Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to create batch',
+      error: err.message,
+    });
+  }
+}
+
+async function deleteBatch(req, res) {
+  try {
+    const { id } = req.params;
+    const result = await query(`DELETE FROM batches WHERE id = $1 RETURNING id, name`, [id]);
+    if (result.rowCount === 0) {
+      return res.status(404).json({ success: false, message: 'Batch not found' });
+    }
+    return res.status(200).json({
+      success: true,
+      message: `Batch "${result.rows[0].name}" and its schedule entries deleted`,
+    });
+  } catch (err) {
+    console.error('Delete Batch Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to delete batch',
+      error: err.message,
+    });
+  }
+}
+
+async function createSubject(req, res) {
+  try {
+    const { code, name, department, semester, domain, weekly_hours } = req.body;
+    const validation = validateSubjectInput(req.body);
+    if (!validation.valid) {
+      return res.status(400).json({
+        success: false,
+        message: validation.message,
+        errors: validation.errors,
+      });
+    }
+
+    const dupCheck = await query(`SELECT id FROM subjects WHERE LOWER(code) = LOWER($1)`, [code.trim()]);
+    if (dupCheck.rowCount > 0) {
+      return res.status(409).json({
+        success: false,
+        message: `Subject code "${code.trim()}" already exists`,
+      });
+    }
+
+    const result = await query(
+      `INSERT INTO subjects (code, name, department, semester, domain, weekly_hours)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING *`,
+      [
+        code.trim().toUpperCase(),
+        name.trim(),
+        department.trim(),
+        parseInt(semester || 1, 10),
+        domain.trim(),
+        parseInt(weekly_hours || 4, 10),
+      ]
+    );
+
+    return res.status(201).json({
+      success: true,
+      message: `Subject "${result.rows[0].code} - ${result.rows[0].name}" created`,
+      data: result.rows[0],
+    });
+  } catch (err) {
+    console.error('Create Subject Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to create subject',
+      error: err.message,
+    });
+  }
+}
+
+async function deleteSubject(req, res) {
+  try {
+    const { id } = req.params;
+    const result = await query(`DELETE FROM subjects WHERE id = $1 RETURNING id, code, name`, [id]);
+    if (result.rowCount === 0) {
+      return res.status(404).json({ success: false, message: 'Subject not found' });
+    }
+    return res.status(200).json({
+      success: true,
+      message: `Subject "${result.rows[0].code}" deleted`,
+    });
+  } catch (err) {
+    if (err.code === '23503') {
+      return res.status(409).json({
+        success: false,
+        message: 'Cannot delete subject because it is currently assigned in the active timetable',
+      });
+    }
+    console.error('Delete Subject Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to delete subject',
+      error: err.message,
+    });
+  }
+}
+
+async function updateDailyCap(req, res) {
+  try {
+    const { department, max_daily_hours } = req.body;
+    const dept = (department || 'DEFAULT').trim();
+    const hours = parseFloat(max_daily_hours);
+
+    if (Number.isNaN(hours) || hours < 1 || hours > 12) {
+      return res.status(400).json({
+        success: false,
+        message: 'Daily teaching hours cap must be between 1 and 12 hours',
+      });
+    }
+
+    const result = await query(
+      `INSERT INTO department_settings (department, max_daily_hours, updated_at)
+       VALUES ($1, $2, CURRENT_TIMESTAMP)
+       ON CONFLICT (department)
+// draft
