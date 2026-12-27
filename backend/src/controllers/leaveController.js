@@ -752,3 +752,56 @@ async function assignSubstitute(req, res) {
     console.error('Assign Substitute Error:', err);
     return res.status(500).json({
       success: false,
+      message: 'Failed to allot substitute',
+      error: err.message,
+    });
+  } finally {
+    client.release();
+  }
+}
+
+async function respondToSubstitution(req, res) {
+  const client = await pool.connect();
+  try {
+    const { subId } = req.params;
+    const { action, notes } = req.body;
+
+    if (!['accept', 'decline'].includes(action)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Action must be either "accept" or "decline"',
+      });
+    }
+
+    await client.query('BEGIN');
+
+    const subRes = await client.query(
+      `SELECT sub.*, lr.status AS leave_status, sc.batch_id, b.name AS batch_name, subj.name AS subject_name,
+              to_char(sub.substitution_date, 'YYYY-MM-DD') AS s_date
+       FROM substitutions sub
+       JOIN leave_requests lr ON sub.leave_id = lr.id
+       JOIN schedules sc ON sub.schedule_id = sc.id
+       JOIN batches b ON sc.batch_id = b.id
+       JOIN subjects subj ON sc.subject_id = subj.id
+       WHERE sub.id = $1`,
+      [subId]
+    );
+
+    if (subRes.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, message: 'Substitution record not found' });
+    }
+
+    const sub = subRes.rows[0];
+    if (!['approved', 'active'].includes(sub.leave_status)) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ success: false, message: 'Associated leave is not active' });
+    }
+
+    if (sub.substitute_faculty_id !== req.user.id) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: Only the allotted substitute faculty can acknowledge this duty',
+      });
+    }
