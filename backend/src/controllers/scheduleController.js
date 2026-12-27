@@ -274,3 +274,89 @@ async function getSchedules(req, res) {
          sc.day_of_week,
          sc.time_slot_id,
          ts.slot_number,
+         ts.label AS slot_label,
+         to_char(ts.start_time, 'HH24:MI') AS start_time,
+         to_char(ts.end_time, 'HH24:MI') AS end_time,
+         ts.duration_hours::float AS duration_hours,
+         sc.created_at
+       FROM schedules sc
+       JOIN batches b ON sc.batch_id = b.id
+       JOIN subjects sub ON sc.subject_id = sub.id
+       JOIN users u ON sc.faculty_id = u.id
+       JOIN time_slots ts ON sc.time_slot_id = ts.id
+       ${whereClause}
+       ORDER BY 
+         CASE sc.day_of_week
+           WHEN 'Monday' THEN 1
+           WHEN 'Tuesday' THEN 2
+           WHEN 'Wednesday' THEN 3
+           WHEN 'Thursday' THEN 4
+           WHEN 'Friday' THEN 5
+           WHEN 'Saturday' THEN 6
+         END,
+         ts.slot_number ASC,
+         b.name ASC`,
+      values
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: result.rows,
+    });
+  } catch (err) {
+    console.error('Get Schedules Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to retrieve schedules',
+      error: err.message,
+    });
+  }
+}
+
+async function checkFacultyAvailability(req, res) {
+  try {
+    const { day_of_week, time_slot_id } = req.query;
+
+    if (!day_of_week || !time_slot_id || !DAYS_OF_WEEK.includes(day_of_week)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Valid day_of_week and time_slot_id are required',
+      });
+    }
+
+    const slotRes = await query(
+      `SELECT id, slot_number, label, duration_hours::float AS duration_hours FROM time_slots WHERE id = $1`,
+      [time_slot_id]
+    );
+    if (slotRes.rowCount === 0) {
+      return res.status(404).json({ success: false, message: 'Time slot not found' });
+    }
+    const slot = slotRes.rows[0];
+
+    const [facultyRes, busyRes, dailyLoadRes, settingsRes] = await Promise.all([
+      query(
+        `SELECT id, name, department, faculty_id AS faculty_code, subject_domains
+         FROM users WHERE role = 'faculty' AND is_active = TRUE ORDER BY name ASC`
+      ),
+      query(
+        `SELECT sc.faculty_id, b.name AS batch_name, b.classroom, sub.name AS subject_name
+         FROM schedules sc
+         JOIN batches b ON sc.batch_id = b.id
+         JOIN subjects sub ON sc.subject_id = sub.id
+         WHERE sc.day_of_week = $1 AND sc.time_slot_id = $2`,
+        [day_of_week, time_slot_id]
+      ),
+      query(
+        `SELECT sc.faculty_id, COALESCE(SUM(ts.duration_hours), 0)::float AS total_hours
+         FROM schedules sc
+         JOIN time_slots ts ON sc.time_slot_id = ts.id
+         WHERE sc.day_of_week = $1
+         GROUP BY sc.faculty_id`,
+        [day_of_week]
+      ),
+      query(`SELECT department, max_daily_hours::float AS max_daily_hours FROM department_settings`),
+    ]);
+
+    const busyMap = new Map(busyRes.rows.map((r) => [r.faculty_id, r]));
+    const loadMap = new Map(dailyLoadRes.rows.map((r) => [r.faculty_id, r.total_hours]));
+    const capMap = new Map(settingsRes.rows.map((r) => [r.department, r.max_daily_hours]));
