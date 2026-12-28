@@ -102,3 +102,54 @@ CREATE TABLE IF NOT EXISTS leave_requests (
     reviewed_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_leave_dates CHECK (end_date >= start_date)
+);
+
+ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS review_notes TEXT;
+ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMP WITH TIME ZONE;
+
+DO $$
+BEGIN
+    ALTER TABLE leave_requests DROP CONSTRAINT IF EXISTS leave_requests_status_check;
+    ALTER TABLE leave_requests ADD CONSTRAINT leave_requests_status_check
+        CHECK (status IN ('pending', 'approved', 'rejected', 'cancelled', 'active'));
+EXCEPTION WHEN OTHERS THEN NULL;
+END $$;
+
+CREATE INDEX IF NOT EXISTS idx_leaves_faculty ON leave_requests(faculty_id);
+CREATE INDEX IF NOT EXISTS idx_leaves_dates ON leave_requests(start_date, end_date);
+
+CREATE TABLE IF NOT EXISTS substitutions (
+    id SERIAL PRIMARY KEY,
+    leave_id INTEGER NOT NULL REFERENCES leave_requests(id) ON DELETE CASCADE,
+    schedule_id INTEGER NOT NULL REFERENCES schedules(id) ON DELETE CASCADE,
+    substitution_date DATE NOT NULL,
+    original_faculty_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    substitute_faculty_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'unassigned',
+    requested_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    notes TEXT,
+    responded_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_schedule_sub_date UNIQUE (schedule_id, substitution_date)
+);
+
+DO $$
+BEGIN
+    ALTER TABLE substitutions DROP CONSTRAINT IF EXISTS substitutions_status_check;
+    ALTER TABLE substitutions ADD CONSTRAINT substitutions_status_check
+        CHECK (status IN ('unassigned', 'assigned', 'pending', 'accepted', 'declined'));
+EXCEPTION WHEN OTHERS THEN NULL;
+END $$;
+
+CREATE INDEX IF NOT EXISTS idx_subs_leave ON substitutions(leave_id);
+CREATE INDEX IF NOT EXISTS idx_subs_substitute ON substitutions(substitute_faculty_id, substitution_date);
+CREATE INDEX IF NOT EXISTS idx_subs_original ON substitutions(original_faculty_id, substitution_date);
+
+-- Notifications (Assignment & Leave Approval Messages)
+CREATE TABLE IF NOT EXISTS notifications (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+// draft
