@@ -614,3 +614,93 @@ async function getWorkloadOverview(req, res) {
 
     const [slotsRes, schedRes, subsRes, logsRes, capRes] = await Promise.all([
       query(
+        `SELECT id, slot_number, label, to_char(start_time, 'HH24:MI') AS start_time, to_char(end_time, 'HH24:MI') AS end_time, duration_hours::float AS duration_hours
+         FROM time_slots ORDER BY slot_number ASC`
+      ),
+      query(
+        `SELECT sc.*, b.name AS batch_name, b.classroom, sub.code AS subject_code, sub.name AS subject_name,
+                ts.slot_number, ts.label AS slot_label, to_char(ts.start_time, 'HH24:MI') AS start_time,
+                to_char(ts.end_time, 'HH24:MI') AS end_time, ts.duration_hours::float AS duration_hours
+         FROM schedules sc
+         JOIN batches b ON sc.batch_id = b.id
+         JOIN subjects sub ON sc.subject_id = sub.id
+         JOIN time_slots ts ON sc.time_slot_id = ts.id
+         WHERE sc.faculty_id = $1
+         ORDER BY ts.slot_number ASC`,
+        [targetId]
+      ),
+      query(
+        `SELECT s.id, to_char(s.substitution_date, 'YYYY-MM-DD') AS substitution_date, s.status,
+                sc.day_of_week, sc.time_slot_id, ts.label AS slot_label,
+                to_char(ts.start_time, 'HH24:MI') AS start_time, to_char(ts.end_time, 'HH24:MI') AS end_time,
+                b.name AS batch_name, b.classroom, sub.code AS subject_code, sub.name AS subject_name,
+                orig.name AS original_faculty_name
+         FROM substitutions s
+         JOIN leave_requests lr ON s.leave_id = lr.id
+         JOIN schedules sc ON s.schedule_id = sc.id
+         JOIN time_slots ts ON sc.time_slot_id = ts.id
+         JOIN batches b ON sc.batch_id = b.id
+         JOIN subjects sub ON sc.subject_id = sub.id
+         JOIN users orig ON s.original_faculty_id = orig.id
+         WHERE s.substitute_faculty_id = $1
+           AND lr.status IN ('approved', 'active')
+           AND s.status IN ('assigned', 'accepted')
+         ORDER BY s.substitution_date ASC, ts.slot_number ASC`,
+        [targetId]
+      ),
+      query(`SELECT COUNT(*)::int AS total_conducted FROM lecture_logs WHERE faculty_id = $1`, [targetId]),
+      query(
+        `SELECT COALESCE(
+           (SELECT max_daily_hours::float FROM department_settings WHERE department = $1),
+           (SELECT max_daily_hours::float FROM department_settings WHERE department = 'DEFAULT'),
+           4.0
+         ) AS daily_cap`,
+        [req.user.department]
+      ),
+    ]);
+
+    const dailyGrid = DAYS_OF_WEEK.map((day) => {
+      const dayLectures = schedRes.rows.filter((s) => s.day_of_week === day);
+      const occupiedSlotIds = new Set(dayLectures.map((s) => s.time_slot_id));
+      const freeSlots = slotsRes.rows.filter((ts) => !occupiedSlotIds.has(ts.id));
+      const hours = dayLectures.reduce((sum, s) => sum + (s.duration_hours || 1), 0);
+
+      return {
+        day,
+        scheduledHours: hours,
+        lectures: dayLectures,
+        freePeriods: freeSlots,
+      };
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        dailyCap: capRes.rows[0].daily_cap,
+        totalWeeklyLectures: schedRes.rows.length,
+        totalWeeklyHours: schedRes.rows.reduce((sum, s) => sum + (s.duration_hours || 1), 0),
+        totalConducted: logsRes.rows[0].total_conducted,
+        assignedSubstitutions: subsRes.rows,
+        dailyGrid,
+      },
+    });
+  } catch (err) {
+    console.error('Get Workload Overview Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to load workload overview',
+      error: err.message,
+    });
+  }
+}
+
+module.exports = {
+  getAssignments,
+  getChecklist,
+  addSyllabusTopic,
+  deleteSyllabusTopic,
+  toggleTopicCompletion,
+  getLectureLogs,
+  createLectureLog,
+  getWorkloadOverview,
+};
