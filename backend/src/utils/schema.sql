@@ -50,4 +50,55 @@ CREATE TABLE IF NOT EXISTS department_settings (
 );
 
 CREATE TABLE IF NOT EXISTS batches (
-// draft
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE,
+    department VARCHAR(120) NOT NULL,
+    semester INTEGER NOT NULL CHECK (semester BETWEEN 1 AND 12),
+    classroom VARCHAR(60) NOT NULL UNIQUE,
+    student_count INTEGER DEFAULT 60,
+    academic_year VARCHAR(30) DEFAULT '2026-2027',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS subjects (
+    id SERIAL PRIMARY KEY,
+    code VARCHAR(30) NOT NULL UNIQUE,
+    name VARCHAR(150) NOT NULL,
+    department VARCHAR(120) NOT NULL,
+    semester INTEGER NOT NULL DEFAULT 1,
+    domain VARCHAR(120) NOT NULL,
+    weekly_hours INTEGER NOT NULL DEFAULT 4,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS schedules (
+    id SERIAL PRIMARY KEY,
+    batch_id INTEGER NOT NULL REFERENCES batches(id) ON DELETE CASCADE,
+    subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE RESTRICT,
+    faculty_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    day_of_week VARCHAR(15) NOT NULL CHECK (day_of_week IN ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday')),
+    time_slot_id INTEGER NOT NULL REFERENCES time_slots(id) ON DELETE RESTRICT,
+    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_batch_day_slot UNIQUE (batch_id, day_of_week, time_slot_id),
+    CONSTRAINT uq_faculty_day_slot UNIQUE (faculty_id, day_of_week, time_slot_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_schedules_batch ON schedules(batch_id);
+CREATE INDEX IF NOT EXISTS idx_schedules_faculty ON schedules(faculty_id);
+CREATE INDEX IF NOT EXISTS idx_schedules_day_slot ON schedules(day_of_week, time_slot_id);
+
+-- Module 3: Faculty Leave & Substitute Recommendation Schema
+CREATE TABLE IF NOT EXISTS leave_requests (
+    id SERIAL PRIMARY KEY,
+    faculty_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    leave_type VARCHAR(20) NOT NULL CHECK (leave_type IN ('planned', 'emergency')),
+    reason TEXT NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'pending',
+    reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    review_notes TEXT,
+    reviewed_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
