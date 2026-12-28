@@ -506,3 +506,44 @@ async function createLectureLog(req, res) {
       message: 'Failed to record lecture log',
       error: err.message,
     });
+  } finally {
+    client.release();
+  }
+}
+
+async function getWorkloadOverview(req, res) {
+  try {
+    const isReviewer = ['admin', 'hod'].includes(req.user.role);
+
+    if (isReviewer && req.query.scope === 'department') {
+      // HOD / Admin view of ALL faculty progress & workload
+      const facultyRes = await query(
+        `SELECT id, name, email, department, faculty_id AS faculty_code, designation, subject_domains
+         FROM users
+         WHERE role = 'faculty' AND is_active = TRUE
+         ORDER BY department ASC, name ASC`
+      );
+
+      const settingsRes = await query(
+        `SELECT department, max_daily_hours::float AS max_daily_hours FROM department_settings`
+      );
+      const capMap = new Map(settingsRes.rows.map((r) => [r.department, r.max_daily_hours]));
+      const defaultCap = capMap.get('DEFAULT') ?? 4.0;
+
+      const progressList = [];
+      for (const fac of facultyRes.rows) {
+        const [schedRes, logsRes, subsRes, leavesRes, pairsRes] = await Promise.all([
+          query(
+            `SELECT COUNT(*)::int AS weekly_lectures, COALESCE(SUM(ts.duration_hours), 0)::float AS weekly_hours
+             FROM schedules sc
+             JOIN time_slots ts ON sc.time_slot_id = ts.id
+             WHERE sc.faculty_id = $1`,
+            [fac.id]
+          ),
+          query(
+            `SELECT COUNT(*)::int AS lectures_conducted
+             FROM lecture_logs
+             WHERE faculty_id = $1`,
+            [fac.id]
+          ),
+          query(
