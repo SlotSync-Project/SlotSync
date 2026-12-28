@@ -79,3 +79,5 @@ function requireRole(...allowedRoles) {
 
 module.exports = {
   verifyToken,
+  requireRole,
+};
