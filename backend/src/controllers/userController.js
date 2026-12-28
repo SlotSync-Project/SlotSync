@@ -52,3 +52,121 @@ async function getAllUsers(req, res) {
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
+    const usersResult = await query(
+      `SELECT id, name, email, role, department, faculty_id, designation, subject_domains, phone, is_active, created_at, updated_at
+       FROM users
+       ${whereClause}
+       ORDER BY created_at DESC`,
+      values
+    );
+
+    // Get aggregated statistics for the Admin Dashboard
+    const statsResult = await query(`
+      SELECT 
+        COUNT(*) AS total_users,
+        COUNT(*) FILTER (WHERE role = 'faculty') AS total_faculty,
+        COUNT(*) FILTER (WHERE role = 'hod') AS total_hods,
+        COUNT(*) FILTER (WHERE role = 'admin') AS total_admins,
+        COUNT(*) FILTER (WHERE is_active = true) AS active_users,
+        COUNT(*) FILTER (WHERE is_active = false) AS inactive_users,
+        COUNT(DISTINCT department) AS total_departments
+      FROM users
+      ${req.user.role === 'hod' ? "WHERE role = 'faculty'" : ''}
+    `);
+
+    // Get unique departments for filter dropdown
+    const deptResult = await query(`
+      SELECT DISTINCT department FROM users WHERE department IS NOT NULL AND department != '' ORDER BY department ASC
+    `);
+
+    return res.status(200).json({
+      success: true,
+      data: usersResult.rows,
+      stats: statsResult.rows[0],
+      departments: deptResult.rows.map((r) => r.department),
+    });
+  } catch (err) {
+    console.error('Get All Users Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to retrieve users',
+      error: err.message,
+    });
+  }
+}
+
+async function updateUserStatus(req, res) {
+  try {
+    const { id } = req.params;
+    const { is_active } = req.body;
+
+    if (parseInt(id, 10) === req.user.id) {
+      return res.status(400).json({
+        success: false,
+        message: 'Administrators cannot deactivate their own account',
+      });
+    }
+
+    if (typeof is_active !== 'boolean') {
+      return res.status(400).json({
+        success: false,
+        message: 'Field "is_active" must be a boolean (true or false)',
+      });
+    }
+
+    const result = await query(
+      `UPDATE users 
+       SET is_active = $1, updated_at = CURRENT_TIMESTAMP 
+       WHERE id = $2 
+       RETURNING id, name, email, role, is_active`,
+      [is_active, id]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    if (!is_active) await releaseDuties(id);
+
+    return res.status(200).json({
+      success: true,
+      message: `User account ${is_active ? 'activated' : 'deactivated'} successfully`,
+      user: result.rows[0],
+    });
+  } catch (err) {
+    console.error('Update Status Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to update user status',
+      error: err.message,
+    });
+  }
+}
+
+async function updateUser(req, res) {
+  try {
+    const { id } = req.params;
+    const { name, department, designation, subject_domains, role, phone, faculty_id } = req.body;
+
+    const existingUser = await query(`SELECT id FROM users WHERE id = $1`, [id]);
+    if (existingUser.rowCount === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    // Check unique faculty_id if being updated
+    if (faculty_id) {
+      const idCheck = await query(
+        `SELECT id FROM users WHERE LOWER(faculty_id) = $1 AND id != $2`,
+        [faculty_id.toLowerCase().trim(), id]
+      );
+      if (idCheck.rowCount > 0) {
+        return res.status(409).json({
+          success: false,
+          message: 'Faculty ID is already in use by another user',
+        });
