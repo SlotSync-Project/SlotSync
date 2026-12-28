@@ -396,3 +396,113 @@ async function getLectureLogs(req, res) {
     });
   }
 }
+
+async function createLectureLog(req, res) {
+  const client = await pool.connect();
+  try {
+    const validation = validateLectureLogInput(req.body);
+    if (!validation.valid) {
+      return res.status(400).json({
+        success: false,
+        message: validation.message,
+        errors: validation.errors,
+      });
+    }
+
+    const {
+      batch_id,
+      subject_id,
+      lecture_date,
+      time_slot_id,
+      is_substitution,
+      remarks,
+      covered_topic_ids,
+    } = req.body;
+
+    const facultyId =
+      ['admin', 'hod'].includes(req.user.role) && req.body.faculty_id
+        ? parseInt(req.body.faculty_id, 10)
+        : req.user.id;
+
+    const cleanDate = String(lecture_date).slice(0, 10);
+    const slotId = time_slot_id ? parseInt(time_slot_id, 10) : null;
+
+    if (req.user.role === 'faculty') {
+      if (!(await teaches(facultyId, batch_id, subject_id))) {
+        return res.status(403).json({ success: false, message: 'You can log lectures only for classes you teach' });
+      }
+      const ids = (Array.isArray(covered_topic_ids) ? covered_topic_ids : []).map((i) => parseInt(i, 10)).filter(Boolean);
+      const wrong = await query('SELECT 1 FROM syllabus_topics WHERE id = ANY($1::int[]) AND subject_id <> $2', [ids, subject_id]);
+      if (wrong.rowCount) {
+        return res.status(400).json({ success: false, message: 'Topics must belong to the selected subject' });
+      }
+    }
+
+    await client.query('BEGIN');
+
+    {
+      const dupCheck = await client.query(
+        `SELECT id FROM lecture_logs
+         WHERE faculty_id = $1 AND batch_id = $2 AND subject_id = $3
+           AND lecture_date = $4::date AND time_slot_id IS NOT DISTINCT FROM $5::int`,
+        [facultyId, batch_id, subject_id, cleanDate, slotId]
+      );
+      if (dupCheck.rowCount > 0) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({
+          success: false,
+          message: 'A lecture log already exists for this batch, subject, date, and period.',
+        });
+      }
+    }
+
+    const logRes = await client.query(
+      `INSERT INTO lecture_logs (faculty_id, batch_id, subject_id, lecture_date, time_slot_id, is_substitution, remarks)
+       VALUES ($1, $2, $3, $4::date, $5, $6, $7)
+       RETURNING id`,
+      [
+        facultyId,
+        parseInt(batch_id, 10),
+        parseInt(subject_id, 10),
+        cleanDate,
+        slotId,
+        Boolean(is_substitution),
+        remarks ? remarks.trim() : null,
+      ]
+    );
+    const logId = logRes.rows[0].id;
+
+    const topicIds = Array.isArray(covered_topic_ids)
+      ? covered_topic_ids.map((id) => parseInt(id, 10)).filter((id) => !Number.isNaN(id))
+      : [];
+
+    for (const topicId of topicIds) {
+      await client.query(
+        `INSERT INTO topic_completions (batch_id, syllabus_topic_id, lecture_log_id, completed_by, completed_date)
+         VALUES ($1, $2, $3, $4, $5::date)
+         ON CONFLICT (batch_id, syllabus_topic_id)
+         DO UPDATE SET lecture_log_id = COALESCE(topic_completions.lecture_log_id, EXCLUDED.lecture_log_id),
+                       completed_by = EXCLUDED.completed_by,
+                       completed_date = EXCLUDED.completed_date`,
+        [parseInt(batch_id, 10), topicId, logId, facultyId, cleanDate]
+      );
+    }
+
+    await client.query('COMMIT');
+
+    return res.status(201).json({
+      success: true,
+      message:
+        topicIds.length > 0
+          ? `Lecture logged and ${topicIds.length} syllabus topic(s) marked covered.`
+          : 'Daily lecture logged successfully.',
+      data: { id: logId, coveredCount: topicIds.length },
+    });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error('Create Lecture Log Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to record lecture log',
+      error: err.message,
+    });
