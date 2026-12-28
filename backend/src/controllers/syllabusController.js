@@ -308,4 +308,91 @@ async function toggleTopicCompletion(req, res) {
       success: false,
       message: 'Failed to update topic coverage',
       error: err.message,
-// draft
+    });
+  }
+}
+
+async function getLectureLogs(req, res) {
+  try {
+    const isReviewer = ['admin', 'hod'].includes(req.user.role);
+    const { faculty_id, batch_id, subject_id } = req.query;
+
+    const conditions = [];
+    const values = [];
+    let idx = 1;
+
+    if (!isReviewer) {
+      conditions.push(`ll.faculty_id = $${idx++}`);
+      values.push(req.user.id);
+    } else if (faculty_id) {
+      conditions.push(`ll.faculty_id = $${idx++}`);
+      values.push(parseInt(faculty_id, 10));
+    }
+
+    if (batch_id) {
+      conditions.push(`ll.batch_id = $${idx++}`);
+      values.push(parseInt(batch_id, 10));
+    }
+    if (subject_id) {
+      conditions.push(`ll.subject_id = $${idx++}`);
+      values.push(parseInt(subject_id, 10));
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+    const logsRes = await query(
+      `SELECT 
+         ll.id,
+         ll.faculty_id,
+         u.name AS faculty_name,
+         u.faculty_id AS faculty_code,
+         ll.batch_id,
+         b.name AS batch_name,
+         b.classroom,
+         ll.subject_id,
+         sub.code AS subject_code,
+         sub.name AS subject_name,
+         to_char(ll.lecture_date, 'YYYY-MM-DD') AS lecture_date,
+         ll.time_slot_id,
+         ts.label AS slot_label,
+         to_char(ts.start_time, 'HH24:MI') AS start_time,
+         to_char(ts.end_time, 'HH24:MI') AS end_time,
+         COALESCE(ts.duration_hours::float, 1.0) AS duration_hours,
+         ll.is_substitution,
+         ll.remarks,
+         ll.created_at,
+         COALESCE(
+           (SELECT json_agg(json_build_object(
+             'id', st.id,
+             'unit_number', st.unit_number,
+             'topic_title', st.topic_title
+           ) ORDER BY st.unit_number, st.sequence_order)
+            FROM topic_completions tc
+            JOIN syllabus_topics st ON tc.syllabus_topic_id = st.id
+            WHERE tc.lecture_log_id = ll.id),
+           '[]'::json
+         ) AS covered_topics
+       FROM lecture_logs ll
+       JOIN users u ON ll.faculty_id = u.id
+       JOIN batches b ON ll.batch_id = b.id
+       JOIN subjects sub ON ll.subject_id = sub.id
+       LEFT JOIN time_slots ts ON ll.time_slot_id = ts.id
+       ${whereClause}
+       ORDER BY ll.lecture_date DESC, ll.created_at DESC
+       LIMIT 100`,
+      values
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: logsRes.rows,
+    });
+  } catch (err) {
+    console.error('Get Lecture Logs Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to retrieve lecture logs',
+      error: err.message,
+    });
+  }
+}
