@@ -46,3 +46,35 @@ app.get('/api/health', (req, res) => {
 
 // 404 handler
 app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    message: `Endpoint ${req.method} ${req.originalUrl} not found`,
+  });
+});
+
+// Global error handler
+app.use((err, req, res, next) => {
+  console.error('Unhandled Application Error:', err);
+  res.status(500).json({
+    success: false,
+    message: 'Internal server error',
+    error: process.env.NODE_ENV === 'development' ? err.message : undefined,
+  });
+});
+
+async function startServer() {
+  if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+    console.error('JWT_SECRET must be set in production');
+    process.exit(1);
+  }
+  await initDB();
+  app.listen(PORT, () => {
+    console.log(`====================================================`);
+    console.log(`SlotSync API running on http://localhost:${PORT}`);
+    console.log(`Health Check: http://localhost:${PORT}/api/health`);
+    console.log(`All Modules (M1–M6) Active`);
+    console.log(`====================================================`);
+  });
+}
+
+startServer();
