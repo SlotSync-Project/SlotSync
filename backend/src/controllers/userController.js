@@ -220,3 +220,40 @@ async function updateUser(req, res) {
       user: result.rows[0],
     });
   } catch (err) {
+    console.error('Update User Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to update user',
+      error: err.message,
+    });
+  }
+}
+
+// Accounts are never hard-deleted, so lecture logs and leave history survive
+async function deleteUser(req, res) {
+  try {
+    const { id } = req.params;
+    if (parseInt(id, 10) === req.user.id) {
+      return res.status(400).json({ success: false, message: 'You cannot deactivate your own account' });
+    }
+    const result = await query(
+      `UPDATE users SET is_active = FALSE, updated_at = CURRENT_TIMESTAMP WHERE id = $1 RETURNING name`,
+      [id]
+    );
+    if (result.rowCount === 0) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+    await releaseDuties(id);
+    return res.status(200).json({ success: true, message: `User "${result.rows[0].name}" deactivated` });
+  } catch (err) {
+    console.error('Deactivate User Error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to deactivate user' });
+  }
+}
+
+module.exports = {
+  getAllUsers,
+  updateUserStatus,
+  updateUser,
+  deleteUser,
+};
