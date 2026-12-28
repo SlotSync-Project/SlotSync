@@ -170,3 +170,53 @@ async function updateUser(req, res) {
           success: false,
           message: 'Faculty ID is already in use by another user',
         });
+      }
+    }
+
+    if (role && !['admin', 'hod', 'faculty'].includes(role.toLowerCase().trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Role must be admin, hod, or faculty',
+      });
+    }
+
+    if (req.user.role === 'hod' && role && role.toLowerCase().trim() !== 'faculty') {
+      return res.status(403).json({ success: false, message: 'HOD cannot change roles' });
+    }
+    if (phone && !/^\+?\d{10,13}$/.test(String(phone).replace(/[\s-]/g, ''))) {
+      return res.status(400).json({ success: false, message: 'Phone number must be 10 to 13 digits' });
+    }
+
+    const domainsArray = subject_domains !== undefined ? normalizeDomains(subject_domains) : null;
+
+    const result = await query(
+      `UPDATE users 
+       SET 
+         name = COALESCE($1, name),
+         department = COALESCE($2, department),
+         designation = COALESCE($3, designation),
+         subject_domains = COALESCE($4, subject_domains),
+         role = COALESCE($5, role),
+         phone = COALESCE($6, phone),
+         faculty_id = COALESCE($7, faculty_id),
+         updated_at = CURRENT_TIMESTAMP
+       WHERE id = $8
+       RETURNING id, name, email, role, department, faculty_id, designation, subject_domains, phone, is_active, updated_at`,
+      [
+        name ? name.trim() : null,
+        department ? department.trim() : null,
+        designation ? designation.trim() : null,
+        domainsArray,
+        role ? role.toLowerCase().trim() : null,
+        phone ? phone.trim() : null,
+        faculty_id ? faculty_id.trim() : null,
+        id,
+      ]
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: 'User updated successfully',
+      user: result.rows[0],
+    });
+  } catch (err) {
