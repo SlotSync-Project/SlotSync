@@ -547,3 +547,70 @@ async function getWorkloadOverview(req, res) {
             [fac.id]
           ),
           query(
+            `SELECT COUNT(*)::int AS substitutions_done
+             FROM substitutions s
+             JOIN leave_requests lr ON s.leave_id = lr.id
+             WHERE s.substitute_faculty_id = $1
+               AND lr.status IN ('approved', 'active')
+               AND s.status IN ('assigned', 'accepted')`,
+            [fac.id]
+          ),
+          query(
+            `SELECT 
+               COUNT(*) FILTER (WHERE status = 'pending')::int AS pending_leaves,
+               COUNT(*) FILTER (WHERE status IN ('approved', 'active'))::int AS approved_leaves
+             FROM leave_requests
+             WHERE faculty_id = $1`,
+            [fac.id]
+          ),
+          query(
+            `SELECT DISTINCT sc.batch_id, sc.subject_id
+             FROM schedules sc
+             WHERE sc.faculty_id = $1`,
+            [fac.id]
+          ),
+        ]);
+
+        let totalTopics = 0;
+        let completedTopics = 0;
+        for (const p of pairsRes.rows) {
+          const stRes = await query(
+            `SELECT COUNT(st.id)::int AS tot, COUNT(tc.id)::int AS comp
+             FROM syllabus_topics st
+             LEFT JOIN topic_completions tc ON tc.syllabus_topic_id = st.id AND tc.batch_id = $1
+             WHERE st.subject_id = $2`,
+            [p.batch_id, p.subject_id]
+          );
+          totalTopics += stRes.rows[0].tot;
+          completedTopics += stRes.rows[0].comp;
+        }
+
+        const syllabusPercent = totalTopics > 0 ? Math.round((completedTopics / totalTopics) * 100) : 0;
+
+        progressList.push({
+          ...fac,
+          daily_cap: capMap.get(fac.department) ?? defaultCap,
+          weekly_lectures: schedRes.rows[0].weekly_lectures,
+          weekly_hours: schedRes.rows[0].weekly_hours,
+          lectures_conducted: logsRes.rows[0].lectures_conducted,
+          substitutions_done: subsRes.rows[0].substitutions_done,
+          pending_leaves: leavesRes.rows[0].pending_leaves,
+          approved_leaves: leavesRes.rows[0].approved_leaves,
+          total_topics: totalTopics,
+          completed_topics: completedTopics,
+          syllabus_percent: syllabusPercent,
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        data: progressList,
+      });
+    }
+
+    // Personal Faculty Workload Overview (Module 5)
+    const targetId =
+      isReviewer && req.query.faculty_id ? parseInt(req.query.faculty_id, 10) : req.user.id;
+
+    const [slotsRes, schedRes, subsRes, logsRes, capRes] = await Promise.all([
+      query(
