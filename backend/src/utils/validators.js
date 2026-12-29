@@ -157,3 +157,59 @@ function validateLeaveInput(body) {
 
   if (!DATE_REGEX.test(startDate)) {
     errors.start_date = 'Valid start date (YYYY-MM-DD) is required';
+  }
+  if (!DATE_REGEX.test(endDate)) {
+    errors.end_date = 'Valid end date (YYYY-MM-DD) is required';
+  } else if (DATE_REGEX.test(startDate) && endDate < startDate) {
+    errors.end_date = 'End date must be on or after start date';
+  }
+
+  if (!['planned', 'emergency'].includes(leaveType)) {
+    errors.leave_type = 'Leave type must be either planned or emergency';
+  }
+
+  if (reason.length < 5 || reason.length > 500) {
+    errors.reason = 'Reason must be between 5 and 500 characters';
+  }
+
+  return buildResult(errors);
+}
+
+function validateLectureLogInput(body) {
+  const errors = {};
+  const batchId = parseInt(body.batch_id, 10);
+  const subjectId = parseInt(body.subject_id, 10);
+  const lectureDate = String(body.lecture_date || '').slice(0, 10);
+  const remarks = body.remarks ? String(body.remarks).trim() : '';
+
+  if (Number.isNaN(batchId) || batchId <= 0) {
+    errors.batch_id = 'Please select a valid batch';
+  }
+  if (Number.isNaN(subjectId) || subjectId <= 0) {
+    errors.subject_id = 'Please select a valid subject';
+  }
+  if (!DATE_REGEX.test(lectureDate)) {
+    errors.lecture_date = 'Valid lecture date (YYYY-MM-DD) is required';
+  } else {
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    if (lectureDate > today) {
+      errors.lecture_date = 'Cannot log a completed lecture for a future date';
+    }
+  }
+
+  if (remarks.length > 500) {
+    errors.remarks = 'Remarks cannot exceed 500 characters';
+  }
+
+  return buildResult(errors);
+}
+
+function validateSyllabusTopicInput(body) {
+  const errors = {};
+  const subjectId = parseInt(body.subject_id, 10);
+  const unitNumber = parseInt(body.unit_number, 10);
+  const unitTitle = String(body.unit_title || '').trim();
+  const topicTitle = String(body.topic_title || '').trim();
+
+  if (Number.isNaN(subjectId) || subjectId <= 0) {
+    errors.subject_id = 'Valid subject is required';
