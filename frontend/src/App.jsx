@@ -50,4 +50,103 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={['admin']}>
                     <AdminDashboard />
-// draft
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* HOD Homepage (Progress, Leave Approvals & Substitute Allotments) */}
+              <Route
+                path="/hod"
+                element={
+                  <ProtectedRoute allowedRoles={['hod']}>
+                    <HodDashboard />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/faculty-accounts"
+                element={
+                  <ProtectedRoute allowedRoles={['hod']}>
+                    <AdminDashboard />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Module 5: Faculty Dashboard & Workload Overview */}
+              <Route
+                path="/faculty"
+                element={
+                  <ProtectedRoute allowedRoles={['faculty']}>
+                    <FacultyDashboard />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Module 2: Batch Scheduling & Clash Prevention */}
+              <Route
+                path="/scheduling"
+                element={
+                  <ProtectedRoute allowedRoles={['admin', 'hod', 'faculty']}>
+                    <Scheduling />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Module 3: Leave Approvals & Substitute Recommendation */}
+              <Route
+                path="/leaves"
+                element={
+                  <ProtectedRoute allowedRoles={['admin', 'hod', 'faculty']}>
+                    <LeavesAndSubstitutes />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Module 4: Daily Lecture Logging & Syllabus Tracker */}
+              <Route
+                path="/syllabus"
+                element={
+                  <ProtectedRoute allowedRoles={['admin', 'hod', 'faculty']}>
+                    <SyllabusTracker />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Module 6: Departmental Review & Audit Reports */}
+              <Route
+                path="/reports"
+                element={
+                  <ProtectedRoute allowedRoles={['admin', 'hod']}>
+                    <AuditReports />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Shared Profile */}
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute>
+                    <Profile />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </main>
+
+          <footer
+            className="border-top bg-white py-3 text-center text-muted mt-auto"
+            style={{ fontSize: '0.78rem', borderColor: '#e2e8f0' }}
+          >
+            <div className="container">
+              SlotSync &middot; Departmental Operations &amp; Audit Platform &middot; 2026–2027
+            </div>
+          </footer>
+        </div>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}
