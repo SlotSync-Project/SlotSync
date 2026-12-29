@@ -292,3 +292,129 @@ async function seed() {
 
         // Saturday
         { batch: 'CSE-3A', subject: 'CS502', faculty: 'ananya.sharma@college.edu', day: 'Saturday', slot: 1 },
+        { batch: 'CSE-3B', subject: 'CS503', faculty: 'rohan.kulkarni@college.edu', day: 'Saturday', slot: 1 },
+        { batch: 'IT-2A', subject: 'IT302', faculty: 'priya.chatterjee@college.edu', day: 'Saturday', slot: 1 },
+      ];
+
+      for (const sc of initialSchedules) {
+        const bId = batchMap[sc.batch];
+        const sId = subMap[sc.subject];
+        const fId = userMap[sc.faculty];
+        const tId = slotMap[sc.slot];
+        if (bId && sId && fId && tId) {
+          await query(
+            `INSERT INTO schedules (batch_id, subject_id, faculty_id, day_of_week, time_slot_id, created_by)
+             VALUES ($1, $2, $3, $4, $5, $6)
+             ON CONFLICT DO NOTHING`,
+            [bId, sId, fId, sc.day, tId, coordId]
+          );
+        }
+      }
+      console.log(`[Seed] Inserted ${initialSchedules.length} weekly schedule entries.`);
+    }
+
+    // 7. Pre-loaded Syllabus Topics (Module 4)
+    const topicCount = await query(`SELECT COUNT(*)::int AS cnt FROM syllabus_topics`);
+    if (topicCount.rows[0].cnt === 0) {
+      const syllabusSeed = {
+        CS501: [
+          { unit: 1, title: 'OS Fundamentals & Process Management', topic: 'OS Structure, System Calls & Process States' },
+          { unit: 1, title: 'OS Fundamentals & Process Management', topic: 'CPU Scheduling Algorithms (FCFS, SJF, RR, Priority)' },
+          { unit: 2, title: 'Process Synchronization & Deadlocks', topic: 'Critical Section Problem & Semaphores' },
+          { unit: 2, title: 'Process Synchronization & Deadlocks', topic: 'Deadlock Prevention, Avoidance & Banker’s Algorithm' },
+          { unit: 3, title: 'Memory & File Management', topic: 'Paging, Segmentation & Virtual Memory' },
+          { unit: 3, title: 'Memory & File Management', topic: 'Page Replacement Policies & Disk Scheduling' },
+        ],
+        CS502: [
+          { unit: 1, title: 'Lexical & Syntax Analysis', topic: 'Phases of Compiler & Lexical Analyzer Design' },
+          { unit: 1, title: 'Lexical & Syntax Analysis', topic: 'Top-Down Parsing (LL(1)) & Predictive Parsers' },
+          { unit: 2, title: 'Bottom-Up Parsing & Semantic Analysis', topic: 'LR, SLR, and LALR Parsers' },
+          { unit: 2, title: 'Bottom-Up Parsing & Semantic Analysis', topic: 'Syntax-Directed Translation & Type Checking' },
+          { unit: 3, title: 'Code Generation & Optimization', topic: 'Three-Address Code & Peephole Optimization' },
+          { unit: 3, title: 'Code Generation & Optimization', topic: 'Register Allocation & Target Code Generation' },
+        ],
+        CS503: [
+          { unit: 1, title: 'ER Modeling & Relational Algebra', topic: 'ER Diagrams, Keys & Relational Model' },
+          { unit: 1, title: 'ER Modeling & Relational Algebra', topic: 'SQL Joins, Views & Aggregate Queries' },
+          { unit: 2, title: 'Normalization & Schema Refinement', topic: 'Functional Dependencies & 1NF–3NF' },
+          { unit: 2, title: 'Normalization & Schema Refinement', topic: 'BCNF & Multivalued Dependencies' },
+          { unit: 3, title: 'Transactions & Concurrency Control', topic: 'ACID Properties & Serializability' },
+          { unit: 3, title: 'Transactions & Concurrency Control', topic: 'Two-Phase Locking & Crash Recovery' },
+        ],
+        CS504: [
+          { unit: 1, title: 'Processor Organization & ALU', topic: 'Instruction Formats & Addressing Modes' },
+          { unit: 1, title: 'Processor Organization & ALU', topic: 'Booth’s Multiplication & Floating-Point Arithmetic' },
+          { unit: 2, title: 'Pipelining & Control Unit', topic: 'Hardwired vs Microprogrammed Control' },
+          { unit: 2, title: 'Pipelining & Control Unit', topic: 'Instruction Pipelining & Hazard Resolution' },
+          { unit: 3, title: 'Memory Hierarchy', topic: 'Cache Mapping Techniques & Associative Memory' },
+          { unit: 3, title: 'Memory Hierarchy', topic: 'I/O Organization & DMA Controller' },
+        ],
+        IT301: [
+          { unit: 1, title: 'Linear Data Structures', topic: 'Asymptotic Complexity & Dynamic Arrays' },
+          { unit: 1, title: 'Linear Data Structures', topic: 'Stacks, Queues & Linked Lists' },
+          { unit: 2, title: 'Trees & Hashing', topic: 'Binary Search Trees & AVL Rotations' },
+          { unit: 2, title: 'Trees & Hashing', topic: 'Hash Tables & Collision Resolution' },
+          { unit: 3, title: 'Graphs & Sorting', topic: 'BFS, DFS & Dijkstra’s Shortest Path' },
+          { unit: 3, title: 'Graphs & Sorting', topic: 'Merge Sort, Quick Sort & Heap Sort' },
+        ],
+        IT302: [
+          { unit: 1, title: 'Web Foundations', topic: 'Semantic HTML5 & Responsive CSS Grid' },
+          { unit: 1, title: 'Web Foundations', topic: 'Bootstrap Components & Layout System' },
+          { unit: 2, title: 'JavaScript & React', topic: 'ES6+, Async/Await & Fetch API' },
+          { unit: 2, title: 'JavaScript & React', topic: 'React Components, Hooks & State Management' },
+          { unit: 3, title: 'Backend APIs & Databases', topic: 'REST API Design with Express.js' },
+          { unit: 3, title: 'Backend APIs & Databases', topic: 'PostgreSQL Integration & JWT Auth' },
+        ],
+      };
+
+      for (const [code, items] of Object.entries(syllabusSeed)) {
+        const subjectId = subMap[code];
+        if (!subjectId) continue;
+        let seq = 1;
+        for (const item of items) {
+          await query(
+            `INSERT INTO syllabus_topics (subject_id, unit_number, unit_title, topic_title, sequence_order)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [subjectId, item.unit, item.title, item.topic, seq++]
+          );
+        }
+      }
+      console.log('[Seed] Pre-loaded syllabus units & topics for all subjects.');
+    }
+
+    // 8. Sample Daily Lecture Logs & Topic Completions (Modules 4, 5, 6)
+    const logCount = await query(`SELECT COUNT(*)::int AS cnt FROM lecture_logs`);
+    if (logCount.rows[0].cnt === 0) {
+      const sampleLogs = [
+        { faculty: 'ananya.sharma@college.edu', batch: 'CSE-3A', subject: 'CS501', daysAgo: 4, slot: 1, remarks: 'Completed Unit 1 process states and scheduling problems', coverCount: 3 },
+        { faculty: 'ananya.sharma@college.edu', batch: 'CSE-3A', subject: 'CS502', daysAgo: 3, slot: 1, remarks: 'Covered compiler phases and LL(1) first/follow sets', coverCount: 2 },
+        { faculty: 'vikram.nair@college.edu', batch: 'CSE-3A', subject: 'CS503', daysAgo: 2, slot: 2, remarks: 'Relational algebra and SQL join exercises', coverCount: 3 },
+        { faculty: 'sneha.iyer@college.edu', batch: 'CSE-3B', subject: 'CS501', daysAgo: 2, slot: 2, remarks: 'Process synchronization and semaphore examples', coverCount: 2 },
+        { faculty: 'priya.chatterjee@college.edu', batch: 'IT-2A', subject: 'IT301', daysAgo: 1, slot: 2, remarks: 'Stacks, queues, and linked list implementation', coverCount: 4 },
+        { faculty: 'karthik.s@college.edu', batch: 'IT-2A', subject: 'IT302', daysAgo: 1, slot: 4, remarks: 'React hooks and state architecture lab', coverCount: 3 },
+      ];
+
+      for (const item of sampleLogs) {
+        const facId = userMap[item.faculty];
+        const bId = batchMap[item.batch];
+        const sId = subMap[item.subject];
+        const tId = slotMap[item.slot];
+        const lDate = getPastDate(item.daysAgo);
+
+        if (!facId || !bId || !sId) continue;
+
+        const logIns = await query(
+          `INSERT INTO lecture_logs (faculty_id, batch_id, subject_id, lecture_date, time_slot_id, is_substitution, remarks)
+           VALUES ($1, $2, $3, $4::date, $5, FALSE, $6)
+           RETURNING id`,
+          [facId, bId, sId, lDate, tId, item.remarks]
+        );
+        const logId = logIns.rows[0].id;
+
+        const topicsRes = await query(
+          `SELECT id FROM syllabus_topics
+           WHERE subject_id = $1
+           ORDER BY unit_number ASC, sequence_order ASC
+           LIMIT $2`,
+          [sId, item.coverCount]
+// draft
