@@ -152,4 +152,55 @@ CREATE INDEX IF NOT EXISTS idx_subs_original ON substitutions(original_faculty_i
 CREATE TABLE IF NOT EXISTS notifications (
     id SERIAL PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-// draft
+    type VARCHAR(50) NOT NULL DEFAULT 'info',
+    title VARCHAR(180) NOT NULL,
+    message TEXT NOT NULL,
+    is_read BOOLEAN DEFAULT FALSE,
+    metadata JSONB DEFAULT '{}',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read, created_at DESC);
+
+-- Module 4: Daily Lecture Logging & Syllabus Tracker Schema
+CREATE TABLE IF NOT EXISTS syllabus_topics (
+    id SERIAL PRIMARY KEY,
+    subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+    unit_number INTEGER NOT NULL,
+    unit_title VARCHAR(180) NOT NULL,
+    topic_title VARCHAR(220) NOT NULL,
+    sequence_order INTEGER NOT NULL DEFAULT 1,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_syllabus_subject ON syllabus_topics(subject_id, unit_number, sequence_order);
+
+CREATE TABLE IF NOT EXISTS lecture_logs (
+    id SERIAL PRIMARY KEY,
+    faculty_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    batch_id INTEGER NOT NULL REFERENCES batches(id) ON DELETE CASCADE,
+    subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+    schedule_id INTEGER REFERENCES schedules(id) ON DELETE SET NULL,
+    substitution_id INTEGER REFERENCES substitutions(id) ON DELETE SET NULL,
+    lecture_date DATE NOT NULL,
+    time_slot_id INTEGER REFERENCES time_slots(id) ON DELETE SET NULL,
+    is_substitution BOOLEAN DEFAULT FALSE,
+    remarks TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_lecture_logs_faculty ON lecture_logs(faculty_id, lecture_date DESC);
+CREATE INDEX IF NOT EXISTS idx_lecture_logs_batch_sub ON lecture_logs(batch_id, subject_id);
+
+CREATE TABLE IF NOT EXISTS topic_completions (
+    id SERIAL PRIMARY KEY,
+    batch_id INTEGER NOT NULL REFERENCES batches(id) ON DELETE CASCADE,
+    syllabus_topic_id INTEGER NOT NULL REFERENCES syllabus_topics(id) ON DELETE CASCADE,
+    lecture_log_id INTEGER REFERENCES lecture_logs(id) ON DELETE SET NULL,
+    completed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    completed_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_batch_syllabus_topic UNIQUE (batch_id, syllabus_topic_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_topic_completions_batch ON topic_completions(batch_id);
