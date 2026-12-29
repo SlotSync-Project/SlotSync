@@ -123,3 +123,42 @@ async function runTests() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${coordLogin.token}` },
             body: JSON.stringify({ substitute_faculty_id: cand.id }),
+          }).then((r) => r.json());
+          console.log('8. HOD Allot Substitute & Notify:', assignRes.success ? 'PASS' : 'FAIL');
+        }
+      }
+
+      // Clean up test leave
+      await fetch(`${baseURL}/leaves/${leaveId}/cancel`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${coordLogin.token}` },
+      });
+    }
+
+    // 5. Module 4 & 5: Assignments & Workload Overview
+    const workRes = await fetch(`${baseURL}/syllabus/workload-overview`, {
+      headers: { Authorization: `Bearer ${facLogin.token}` },
+    }).then((r) => r.json());
+    console.log('9. M5 Faculty Workload Overview:', workRes.success ? 'PASS' : 'FAIL');
+
+    const deptProg = await fetch(`${baseURL}/syllabus/workload-overview?scope=department`, {
+      headers: { Authorization: `Bearer ${coordLogin.token}` },
+    }).then((r) => r.json());
+    console.log('10. HOD Faculty Progress Monitor:', deptProg.success ? 'PASS' : 'FAIL');
+
+    // 6. Module 6: Audit Report
+    const auditRes = await fetch(`${baseURL}/reports/audit?period=weekly`, {
+      headers: { Authorization: `Bearer ${coordLogin.token}` },
+    }).then((r) => r.json());
+    console.log('11. M6 Weekly Audit Report:', auditRes.success ? 'PASS' : 'FAIL');
+
+    console.log('All Verification Checks Finished!');
+  } catch (err) {
+    console.error('Verification Error:', err);
+  } finally {
+    server.close();
+    process.exit(0);
+  }
+}
+
+runTests();
