@@ -257,4 +257,38 @@ async function seed() {
         { batch: 'CSE-3B', subject: 'CS503', faculty: 'rohan.kulkarni@college.edu', day: 'Monday', slot: 4 },
         { batch: 'IT-2A', subject: 'IT301', faculty: 'priya.chatterjee@college.edu', day: 'Monday', slot: 1 },
         { batch: 'IT-2A', subject: 'IT302', faculty: 'karthik.s@college.edu', day: 'Monday', slot: 2 },
-// draft
+
+        // Tuesday
+        { batch: 'CSE-3A', subject: 'CS502', faculty: 'ananya.sharma@college.edu', day: 'Tuesday', slot: 1 },
+        { batch: 'CSE-3A', subject: 'CS504', faculty: 'vikram.nair@college.edu', day: 'Tuesday', slot: 2 },
+        { batch: 'CSE-3B', subject: 'CS501', faculty: 'sneha.iyer@college.edu', day: 'Tuesday', slot: 1 },
+        { batch: 'CSE-3B', subject: 'CS503', faculty: 'rohan.kulkarni@college.edu', day: 'Tuesday', slot: 3 },
+        { batch: 'IT-2A', subject: 'IT302', faculty: 'karthik.s@college.edu', day: 'Tuesday', slot: 1 },
+        { batch: 'IT-2A', subject: 'IT301', faculty: 'priya.chatterjee@college.edu', day: 'Tuesday', slot: 3 },
+
+        // Wednesday
+        { batch: 'CSE-3A', subject: 'CS501', faculty: 'ananya.sharma@college.edu', day: 'Wednesday', slot: 1 },
+        { batch: 'CSE-3A', subject: 'CS503', faculty: 'vikram.nair@college.edu', day: 'Wednesday', slot: 2 },
+        { batch: 'CSE-3B', subject: 'CS502', faculty: 'ananya.sharma@college.edu', day: 'Wednesday', slot: 3 },
+        { batch: 'CSE-3B', subject: 'CS501', faculty: 'sneha.iyer@college.edu', day: 'Wednesday', slot: 2 },
+        { batch: 'IT-2A', subject: 'IT301', faculty: 'priya.chatterjee@college.edu', day: 'Wednesday', slot: 2 },
+        { batch: 'IT-2A', subject: 'IT302', faculty: 'karthik.s@college.edu', day: 'Wednesday', slot: 4 },
+
+        // Thursday
+        { batch: 'CSE-3A', subject: 'CS502', faculty: 'ananya.sharma@college.edu', day: 'Thursday', slot: 2 },
+        { batch: 'CSE-3A', subject: 'CS504', faculty: 'vikram.nair@college.edu', day: 'Thursday', slot: 3 },
+        { batch: 'CSE-3B', subject: 'CS503', faculty: 'rohan.kulkarni@college.edu', day: 'Thursday', slot: 1 },
+        { batch: 'CSE-3B', subject: 'CS502', faculty: 'sneha.iyer@college.edu', day: 'Thursday', slot: 2 },
+        { batch: 'IT-2A', subject: 'IT302', faculty: 'priya.chatterjee@college.edu', day: 'Thursday', slot: 1 },
+        { batch: 'IT-2A', subject: 'IT301', faculty: 'karthik.s@college.edu', day: 'Thursday', slot: 3 },
+
+        // Friday
+        { batch: 'CSE-3A', subject: 'CS501', faculty: 'ananya.sharma@college.edu', day: 'Friday', slot: 1 },
+        { batch: 'CSE-3A', subject: 'CS503', faculty: 'rohan.kulkarni@college.edu', day: 'Friday', slot: 4 },
+        { batch: 'CSE-3B', subject: 'CS504', faculty: 'vikram.nair@college.edu', day: 'Friday', slot: 2 },
+        { batch: 'CSE-3B', subject: 'CS501', faculty: 'sneha.iyer@college.edu', day: 'Friday', slot: 1 },
+        { batch: 'IT-2A', subject: 'IT301', faculty: 'priya.chatterjee@college.edu', day: 'Friday', slot: 2 },
+        { batch: 'IT-2A', subject: 'IT302', faculty: 'karthik.s@college.edu', day: 'Friday', slot: 3 },
+
+        // Saturday
+        { batch: 'CSE-3A', subject: 'CS502', faculty: 'ananya.sharma@college.edu', day: 'Saturday', slot: 1 },
