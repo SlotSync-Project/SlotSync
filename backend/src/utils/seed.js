@@ -524,3 +524,15 @@ async function seed() {
     console.log('3. Faculty (CSE) : ananya.sharma@college.edu (Prof. Ananya Sharma)');
     console.log('4. Faculty (CSE) : vikram.nair@college.edu (Dr. Vikramaditya Nair)');
     console.log('5. Faculty (CSE) : sneha.iyer@college.edu (Prof. Sneha Iyer)');
+    console.log('6. Faculty (CSE) : rohan.kulkarni@college.edu (Prof. Rohan Kulkarni)');
+    console.log('7. Faculty (IT)  : priya.chatterjee@college.edu (Prof. Priya Chatterjee)');
+    console.log('8. Faculty (IT)  : karthik.s@college.edu (Dr. Karthik Subramanian)');
+  } catch (err) {
+    console.error('Seed Error:', err);
+  } finally {
+    await pool.end();
+    process.exit(0);
+  }
+}
+
+seed();
