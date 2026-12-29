@@ -213,3 +213,26 @@ function validateSyllabusTopicInput(body) {
 
   if (Number.isNaN(subjectId) || subjectId <= 0) {
     errors.subject_id = 'Valid subject is required';
+  }
+  if (Number.isNaN(unitNumber) || unitNumber < 1 || unitNumber > 12) {
+    errors.unit_number = 'Unit number must be between 1 and 12';
+  }
+  if (unitTitle.length < 2 || unitTitle.length > 180) {
+    errors.unit_title = 'Unit title must be 2–180 characters';
+  }
+  if (topicTitle.length < 3 || topicTitle.length > 220) {
+    errors.topic_title = 'Topic title must be 3–220 characters';
+  }
+
+  return buildResult(errors);
+}
+
+module.exports = {
+  validateRegistration,
+  validateProfileUpdate,
+  validateBatchInput,
+  validateSubjectInput,
+  validateLeaveInput,
+  validateLectureLogInput,
+  validateSyllabusTopicInput,
+};
