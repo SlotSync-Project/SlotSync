@@ -132,3 +132,129 @@ async function seed() {
         faculty_id: 'IT-FAC-002',
         designation: 'Professor',
         subject_domains: ['Web Technologies', 'Computer Networks', 'Database Systems'],
+        phone: '+91 98201 44516',
+        is_active: true,
+      },
+    ];
+
+    for (const u of users) {
+      const existing = await query(`SELECT id FROM users WHERE email = $1`, [u.email]);
+      if (existing.rowCount === 0) {
+        await query(
+          `INSERT INTO users 
+           (name, email, password_hash, role, department, faculty_id, designation, subject_domains, phone, is_active)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+          [
+            u.name,
+            u.email,
+            u.password_hash,
+            u.role,
+            u.department,
+            u.faculty_id,
+            u.designation,
+            u.subject_domains,
+            u.phone,
+            u.is_active,
+          ]
+        );
+        console.log(`[Seed] Created ${u.role}: ${u.name} (${u.email})`);
+      } else {
+        await query(
+          `UPDATE users
+           SET name = $1, role = $2, department = $3, faculty_id = $4, designation = $5, subject_domains = $6, phone = $7
+           WHERE email = $8`,
+          [u.name, u.role, u.department, u.faculty_id, u.designation, u.subject_domains, u.phone, u.email]
+        );
+      }
+    }
+
+    // 2. Time Slots
+    const timeSlots = [
+      { slot_number: 1, label: 'Period 1', start_time: '09:00', end_time: '10:00', duration_hours: 1.0 },
+      { slot_number: 2, label: 'Period 2', start_time: '10:00', end_time: '11:00', duration_hours: 1.0 },
+      { slot_number: 3, label: 'Period 3', start_time: '11:15', end_time: '12:15', duration_hours: 1.0 },
+      { slot_number: 4, label: 'Period 4', start_time: '12:15', end_time: '13:15', duration_hours: 1.0 },
+      { slot_number: 5, label: 'Period 5', start_time: '14:00', end_time: '15:00', duration_hours: 1.0 },
+      { slot_number: 6, label: 'Period 6', start_time: '15:00', end_time: '16:00', duration_hours: 1.0 },
+    ];
+    for (const ts of timeSlots) {
+      await query(
+        `INSERT INTO time_slots (slot_number, label, start_time, end_time, duration_hours)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (slot_number) DO NOTHING`,
+        [ts.slot_number, ts.label, ts.start_time, ts.end_time, ts.duration_hours]
+      );
+    }
+
+    // 3. Department Daily Caps
+    const deptSettings = [
+      { department: 'DEFAULT', max_daily_hours: 4.0 },
+      { department: 'Computer Science & Engineering', max_daily_hours: 4.0 },
+      { department: 'Information Technology', max_daily_hours: 4.0 },
+    ];
+    for (const ds of deptSettings) {
+      await query(
+        `INSERT INTO department_settings (department, max_daily_hours)
+         VALUES ($1, $2) ON CONFLICT (department) DO NOTHING`,
+        [ds.department, ds.max_daily_hours]
+      );
+    }
+
+    // 4. Batches & Permanent Classrooms
+    const batches = [
+      { name: 'CSE-3A', department: 'Computer Science & Engineering', semester: 5, classroom: 'LH-301 (Academic Block A)', student_count: 62 },
+      { name: 'CSE-3B', department: 'Computer Science & Engineering', semester: 5, classroom: 'LH-302 (Academic Block A)', student_count: 60 },
+      { name: 'IT-2A', department: 'Information Technology', semester: 3, classroom: 'LH-204 (Academic Block B)', student_count: 58 },
+    ];
+    for (const b of batches) {
+      await query(
+        `INSERT INTO batches (name, department, semester, classroom, student_count)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (name) DO UPDATE SET classroom = EXCLUDED.classroom`,
+        [b.name, b.department, b.semester, b.classroom, b.student_count]
+      );
+    }
+
+    // 5. Subjects
+    const subjects = [
+      { code: 'CS501', name: 'Operating Systems', department: 'Computer Science & Engineering', semester: 5, domain: 'Operating Systems', weekly_hours: 4 },
+      { code: 'CS502', name: 'Compiler Design', department: 'Computer Science & Engineering', semester: 5, domain: 'Compilers', weekly_hours: 4 },
+      { code: 'CS503', name: 'Database Management Systems', department: 'Computer Science & Engineering', semester: 5, domain: 'Database Systems', weekly_hours: 4 },
+      { code: 'CS504', name: 'Computer Architecture', department: 'Computer Science & Engineering', semester: 5, domain: 'Computer Architecture', weekly_hours: 3 },
+      { code: 'IT301', name: 'Data Structures & Algorithms', department: 'Information Technology', semester: 3, domain: 'Algorithms', weekly_hours: 4 },
+      { code: 'IT302', name: 'Web Technologies', department: 'Information Technology', semester: 3, domain: 'Web Technologies', weekly_hours: 4 },
+    ];
+    for (const s of subjects) {
+      await query(
+        `INSERT INTO subjects (code, name, department, semester, domain, weekly_hours)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (code) DO NOTHING`,
+        [s.code, s.name, s.department, s.semester, s.domain, s.weekly_hours]
+      );
+    }
+
+    const batchRows = (await query(`SELECT id, name FROM batches`)).rows;
+    const subjectRows = (await query(`SELECT id, code FROM subjects`)).rows;
+    const slotRows = (await query(`SELECT id, slot_number FROM time_slots`)).rows;
+    const userRows = (await query(`SELECT id, email, name FROM users`)).rows;
+
+    const batchMap = Object.fromEntries(batchRows.map((r) => [r.name, r.id]));
+    const subMap = Object.fromEntries(subjectRows.map((r) => [r.code, r.id]));
+    const slotMap = Object.fromEntries(slotRows.map((r) => [r.slot_number, r.id]));
+    const userMap = Object.fromEntries(userRows.map((r) => [r.email, r.id]));
+
+    // 6. Weekly Timetable
+    const schedCount = await query(`SELECT COUNT(*)::int AS cnt FROM schedules`);
+    if (schedCount.rows[0].cnt === 0) {
+      const coordId = userMap['hod@college.edu'];
+      const initialSchedules = [
+        // Monday
+        { batch: 'CSE-3A', subject: 'CS501', faculty: 'ananya.sharma@college.edu', day: 'Monday', slot: 1 },
+        { batch: 'CSE-3A', subject: 'CS503', faculty: 'vikram.nair@college.edu', day: 'Monday', slot: 2 },
+        { batch: 'CSE-3A', subject: 'CS502', faculty: 'sneha.iyer@college.edu', day: 'Monday', slot: 3 },
+        { batch: 'CSE-3B', subject: 'CS504', faculty: 'vikram.nair@college.edu', day: 'Monday', slot: 1 },
+        { batch: 'CSE-3B', subject: 'CS501', faculty: 'ananya.sharma@college.edu', day: 'Monday', slot: 2 },
+        { batch: 'CSE-3B', subject: 'CS503', faculty: 'rohan.kulkarni@college.edu', day: 'Monday', slot: 4 },
+        { batch: 'IT-2A', subject: 'IT301', faculty: 'priya.chatterjee@college.edu', day: 'Monday', slot: 1 },
+        { batch: 'IT-2A', subject: 'IT302', faculty: 'karthik.s@college.edu', day: 'Monday', slot: 2 },
+// draft
