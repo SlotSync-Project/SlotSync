@@ -417,4 +417,110 @@ async function seed() {
            ORDER BY unit_number ASC, sequence_order ASC
            LIMIT $2`,
           [sId, item.coverCount]
-// draft
+        );
+
+        for (const tp of topicsRes.rows) {
+          await query(
+            `INSERT INTO topic_completions (batch_id, syllabus_topic_id, lecture_log_id, completed_by, completed_date)
+             VALUES ($1, $2, $3, $4, $5::date)
+             ON CONFLICT DO NOTHING`,
+            [bId, tp.id, logId, facId, lDate]
+          );
+        }
+      }
+      console.log('[Seed] Inserted sample lecture logs and syllabus progress.');
+    }
+
+    // 9. Sample Leaves, Allotted Substitution & Assignment Message Notification (Module 3)
+    const leaveCount = await query(`SELECT COUNT(*)::int AS cnt FROM leave_requests`);
+    if (leaveCount.rows[0].cnt === 0) {
+      const coordId = userMap['hod@college.edu'];
+      const ananyaId = userMap['ananya.sharma@college.edu'];
+      const snehaId = userMap['sneha.iyer@college.edu'];
+      const rohanId = userMap['rohan.kulkarni@college.edu'];
+
+      // A) Approved leave for Prof. Sneha Iyer on next Tuesday, with Prof. Ananya Sharma allotted as substitute
+      const nextTuesday = getNextWeekdayDate(2);
+      const snehaLeave = await query(
+        `INSERT INTO leave_requests (faculty_id, start_date, end_date, leave_type, reason, status, reviewed_by, review_notes, reviewed_at)
+         VALUES ($1, $2::date, $2::date, 'planned', 'Attending AICTE Faculty Development Program in Pune', 'approved', $3, 'Approved. Substitution arranged.', CURRENT_TIMESTAMP)
+         RETURNING id`,
+        [snehaId, nextTuesday, coordId]
+      );
+
+      const snehaSlotRes = await query(
+        `SELECT sc.id, b.name AS batch_name, b.classroom, subj.code AS subject_code, subj.name AS subject_name,
+                ts.label AS slot_label, to_char(ts.start_time, 'HH24:MI') AS start_time, to_char(ts.end_time, 'HH24:MI') AS end_time
+         FROM schedules sc
+         JOIN batches b ON sc.batch_id = b.id
+         JOIN subjects subj ON sc.subject_id = subj.id
+         JOIN time_slots ts ON sc.time_slot_id = ts.id
+         WHERE sc.faculty_id = $1 AND sc.day_of_week = 'Tuesday'
+         LIMIT 1`,
+        [snehaId]
+      );
+
+      if (snehaSlotRes.rowCount > 0) {
+        const sSlot = snehaSlotRes.rows[0];
+        const subIns = await query(
+          `INSERT INTO substitutions (leave_id, schedule_id, substitution_date, original_faculty_id, substitute_faculty_id, status, requested_by)
+           VALUES ($1, $2, $3::date, $4, $5, 'assigned', $6)
+           RETURNING id`,
+          [snehaLeave.rows[0].id, sSlot.id, nextTuesday, snehaId, ananyaId, coordId]
+        );
+
+        await query(
+          `INSERT INTO notifications (user_id, type, title, message, metadata)
+           VALUES ($1, 'substitution_assigned', $2, $3, $4)`,
+          [
+            ananyaId,
+            `Substitution Allotted: ${sSlot.batch_name} (${sSlot.subject_code})`,
+            `You have been allotted by Dr. Arvind Deshmukh to cover ${sSlot.subject_code} – ${sSlot.subject_name} for ${sSlot.batch_name} (${sSlot.classroom}) on ${nextTuesday} (${sSlot.slot_label}, ${sSlot.start_time}–${sSlot.end_time}) on behalf of Prof. Sneha Iyer.`,
+            JSON.stringify({ substitution_id: subIns.rows[0].id, substitution_date: nextTuesday }),
+          ]
+        );
+      }
+
+      // B) Pending Leave Request from Prof. Rohan Kulkarni on next Thursday (for HOD to Approve/Reject)
+      const nextThursday = getNextWeekdayDate(4);
+      const rohanLeave = await query(
+        `INSERT INTO leave_requests (faculty_id, start_date, end_date, leave_type, reason, status)
+         VALUES ($1, $2::date, $2::date, 'emergency', 'Family medical appointment in Mumbai', 'pending')
+         RETURNING id`,
+        [rohanId, nextThursday]
+      );
+
+      const rohanSlots = await query(
+        `SELECT id FROM schedules WHERE faculty_id = $1 AND day_of_week = 'Thursday'`,
+        [rohanId]
+      );
+      for (const rs of rohanSlots.rows) {
+        await query(
+          `INSERT INTO substitutions (leave_id, schedule_id, substitution_date, original_faculty_id, status)
+           VALUES ($1, $2, $3::date, $4, 'unassigned')
+           ON CONFLICT DO NOTHING`,
+          [rohanLeave.rows[0].id, rs.id, nextThursday, rohanId]
+        );
+      }
+
+      await query(
+        `INSERT INTO notifications (user_id, type, title, message, metadata)
+         VALUES ($1, 'leave_requested', $2, $3, $4)`,
+        [
+          coordId,
+          'Pending Emergency Leave Request',
+          `Prof. Rohan Kulkarni requested emergency leave for ${nextThursday} (${rohanSlots.rowCount} lecture slot(s) affected).`,
+          JSON.stringify({ leave_id: rohanLeave.rows[0].id }),
+        ]
+      );
+
+      console.log('[Seed] Created sample approved/pending leaves and assignment notifications.');
+    }
+
+    console.log('--- Complete Seed (M1–M6) Finished Successfully! ---');
+    console.log('Demo Logins (Password: Password@123):');
+    console.log('1. System Admin  : admin@college.edu (Vaishnavi)');
+    console.log('2. HOD   : hod@college.edu (Dr. Arvind Deshmukh)');
+    console.log('3. Faculty (CSE) : ananya.sharma@college.edu (Prof. Ananya Sharma)');
+    console.log('4. Faculty (CSE) : vikram.nair@college.edu (Dr. Vikramaditya Nair)');
+    console.log('5. Faculty (CSE) : sneha.iyer@college.edu (Prof. Sneha Iyer)');
