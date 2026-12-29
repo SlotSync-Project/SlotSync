@@ -54,3 +54,72 @@ async function runTests() {
     const badReg = await fetch(`${baseURL}/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${coordLogin.token}` },
+      body: JSON.stringify({
+        name: 'A',
+        email: 'bad-email',
+        password: '123',
+        role: 'faculty',
+        department: 'CSE',
+        faculty_id: 'BAD ID!',
+      }),
+    });
+    const badRegData = await badReg.json();
+    console.log(
+      '4. Custom Registration Validations:',
+      badReg.status === 400 && badRegData.errors ? 'PASS' : 'FAIL'
+    );
+
+    // 3. RBAC Check: Faculty cannot access /api/users
+    const coordUsersRes = await fetch(`${baseURL}/users`, {
+      headers: { Authorization: `Bearer ${facLogin.token}` },
+    });
+    console.log(
+      '5. RBAC Faculty Blocked From User List:',
+      coordUsersRes.status === 403 ? 'PASS (403)' : `FAIL (${coordUsersRes.status})`
+    );
+
+    // 4. Module 3: Faculty applies leave -> HOD approves -> HOD allots substitute -> Substitute receives notification
+    const d = new Date();
+    const diff = (1 - d.getUTCDay() + 7) % 7 || 7;
+    d.setUTCDate(d.getUTCDate() + diff);
+    const nextMonday = d.toISOString().slice(0, 10);
+
+    const leaveRes = await fetch(`${baseURL}/leaves`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${facLogin.token}` },
+      body: JSON.stringify({
+        leave_type: 'planned',
+        start_date: nextMonday,
+        end_date: nextMonday,
+        reason: 'Attending National Symposium on Systems',
+      }),
+    });
+    const leaveData = await leaveRes.json();
+    console.log('6. Faculty Leave Submission:', leaveData.success ? 'PASS' : 'FAIL');
+
+    const leaveId = leaveData.data?.leave?.id;
+    if (leaveId) {
+      const reviewRes = await fetch(`${baseURL}/leaves/${leaveId}/review`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${coordLogin.token}` },
+        body: JSON.stringify({ decision: 'approved', review_notes: 'Approved for testing' }),
+      }).then((r) => r.json());
+      console.log('7. HOD Approve Leave:', reviewRes.success ? 'PASS' : 'FAIL');
+
+      const dash = await fetch(`${baseURL}/leaves`, {
+        headers: { Authorization: `Bearer ${coordLogin.token}` },
+      }).then((r) => r.json());
+      const targetLeave = dash.data.leaves.find((l) => l.id === leaveId);
+      const firstSub = targetLeave?.disruptedSlots?.[0];
+
+      if (firstSub) {
+        const recs = await fetch(`${baseURL}/leaves/substitutions/${firstSub.id}/recommendations`, {
+          headers: { Authorization: `Bearer ${coordLogin.token}` },
+        }).then((r) => r.json());
+        const cand = recs.data?.recommended?.[0];
+
+        if (cand) {
+          const assignRes = await fetch(`${baseURL}/leaves/substitutions/${firstSub.id}/assign`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${coordLogin.token}` },
+            body: JSON.stringify({ substitute_faculty_id: cand.id }),
