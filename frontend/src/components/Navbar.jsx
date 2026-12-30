@@ -245,3 +245,55 @@ export default function Navbar() {
                                   style={{ width: '7px', height: '7px' }}
                                 />
                               )}
+                            </div>
+                            <div className="text-secondary mt-1" style={{ fontSize: '0.78rem' }}>
+                              {n.message}
+                            </div>
+                            <div className="text-muted mt-1" style={{ fontSize: '0.7rem' }}>
+                              {new Date(n.created_at).toLocaleString()}
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* User Profile Chip */}
+              <div
+                className="d-flex align-items-center gap-2 border-start ps-3"
+                style={{ borderColor: '#e2e8f0' }}
+              >
+                <div className="text-end d-none d-xl-block lh-sm">
+                  <div className="fw-semibold text-dark" style={{ fontSize: '0.82rem' }}>
+                    {user.name}
+                  </div>
+                  <div className="text-muted" style={{ fontSize: '0.72rem' }}>
+                    {user.department}
+                  </div>
+                </div>
+
+                <span className={`pill ${roleBadge().cls}`}>{roleBadge().label}</span>
+
+                <button
+                  onClick={handleLogout}
+                  className="btn btn-sm btn-subtle text-muted px-2 py-1"
+                  title="Sign out"
+                >
+                  <i className="bi bi-box-arrow-right" />
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="d-flex gap-2">
+              <Link to="/login" className="btn btn-sm btn-subtle px-3">
+                Sign In
+              </Link>
+            </div>
+          )}
+        </div>
+      </div>
+    </nav>
+  );
+}
