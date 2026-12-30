@@ -201,4 +201,133 @@ export default function AuditReports() {
             <button
               type="button"
               className="btn btn-sm btn-ink px-3"
+              onClick={() => fetchReport()}
+            >
+              Apply
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {loading || !report ? (
+        <div className="minimal-card p-5 text-center text-muted small">Generating audit report...</div>
+      ) : (
+        <>
+          {/* Summary KPI Strip */}
+          <div className="row g-3 mb-4">
+            <div className="col-6 col-md-3">
+              <div className="minimal-card p-3">
+                <div className="text-muted small fw-medium">Leaves in Period</div>
+                <div className="fs-3 fw-semibold text-dark mt-1">{report.summary.total_leaves}</div>
+                <div className="text-muted" style={{ fontSize: '0.73rem' }}>
+                  {report.summary.approved_leaves} approved &middot; {report.summary.pending_leaves} pending
+                </div>
+              </div>
+            </div>
+            <div className="col-6 col-md-3">
+              <div className="minimal-card p-3">
+                <div className="text-muted small fw-medium">Disrupted Slots</div>
+                <div className="fs-3 fw-semibold text-dark mt-1">
+                  {report.summary.total_disrupted_slots}
+                </div>
+                <div className="text-muted" style={{ fontSize: '0.73rem' }}>
+                  {report.startDate} to {report.endDate}
+                </div>
+              </div>
+            </div>
+            <div className="col-6 col-md-3">
+              <div className="minimal-card p-3">
+                <div className="text-muted small fw-medium">Substitutions Covered</div>
+                <div className="fs-3 fw-semibold text-dark mt-1">{report.summary.covered_slots}</div>
+                <div className="text-muted" style={{ fontSize: '0.73rem' }}>
+                  Allotted to eligible faculty
+                </div>
+              </div>
+            </div>
+            <div className="col-6 col-md-3">
+              <div className="minimal-card p-3">
+                <div className="text-muted small fw-medium">Uncovered Slots</div>
+                <div className={`fs-3 fw-semibold mt-1 ${report.summary.uncovered_slots > 0 ? 'text-danger' : 'text-dark'}`}>
+                  {report.summary.uncovered_slots}
+                </div>
+                <div className="text-muted" style={{ fontSize: '0.73rem' }}>
+                  Needs immediate allotment
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Table 1: Faculty Teaching Hours & Substitution Tallies */}
+          <div className="minimal-card overflow-hidden mb-4">
+            <div className="px-4 py-3 border-bottom" style={{ borderColor: '#e2e8f0' }}>
+              <h6 className="fw-semibold text-dark mb-0">
+                Faculty Teaching Hours &amp; Substitution Tallies
+              </h6>
+            </div>
+            <div className="table-responsive">
+              <table className="table table-minimal mb-0">
+                <thead>
+                  <tr>
+                    <th>Faculty</th>
+                    <th>Weekly Scheduled</th>
+                    <th>Lectures Conducted</th>
+                    <th>Hours Conducted</th>
+                    <th>Leaves Taken</th>
+                    <th>Disrupted Slots</th>
+                    <th>Substitutions Covered</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.facultyAudit.map((f) => (
+                    <tr key={f.id}>
+                      <td>
+                        <div className="fw-semibold text-dark small">{f.name}</div>
+                        <div className="text-muted" style={{ fontSize: '0.73rem' }}>
+                          {f.faculty_code} &middot; {f.department}
+                        </div>
+                      </td>
+                      <td className="small text-dark">{f.scheduled_weekly_hours}h / wk</td>
+                      <td className="small text-dark">{f.lectures_conducted}</td>
+                      <td className="small text-dark fw-medium">{f.conducted_hours}h</td>
+                      <td className="small text-dark">{f.approved_leaves_count}</td>
+                      <td className="small text-dark">{f.disrupted_slots_count}</td>
+                      <td>
+                        <span className={`pill ${f.substitutions_covered > 0 ? 'pill-info' : 'pill-neutral'}`}>
+                          {f.substitutions_covered} covered
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Table 2: Unit-Wise Syllabus Coverage */}
+          <div className="minimal-card overflow-hidden">
+            <div className="px-4 py-3 border-bottom" style={{ borderColor: '#e2e8f0' }}>
+              <h6 className="fw-semibold text-dark mb-0">
+                Unit-Wise Syllabus Coverage per Subject &amp; Batch
+              </h6>
+            </div>
+            <div className="table-responsive">
+              <table className="table table-minimal mb-0">
+                <thead>
+                  <tr>
+                    <th>Batch</th>
+                    <th>Subject</th>
+                    <th>Faculty</th>
+                    <th>Unit</th>
+                    <th>Topics</th>
+                    <th style={{ width: '22%' }}>Coverage</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.syllabusCoverage.map((row, idx) => (
+                    <tr key={`${row.batch_id}-${row.subject_id}-${row.unit_number}-${idx}`}>
+                      <td>
+                        <span className="pill pill-neutral font-monospace">{row.batch_name}</span>
+                      </td>
+                      <td>
+                        <div className="fw-medium text-dark small">
 // draft
