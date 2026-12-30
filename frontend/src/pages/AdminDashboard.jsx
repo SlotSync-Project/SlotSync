@@ -592,3 +592,107 @@ export default function AdminDashboard() {
                     </div>
                     <div className="col-md-6">
                       <label className="form-label small fw-medium text-secondary">Email *</label>
+                      <input
+                        type="email"
+                        className="form-control"
+                        placeholder="meenakshi@college.edu"
+                        value={newUser.email}
+                        onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="row g-3 mb-3">
+                    <div className="col-md-6">
+                      <label className="form-label small fw-medium text-secondary">Role *</label>
+                      <select
+                        className="form-select"
+                        value={newUser.role}
+                        onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}
+                      >
+                        <option value="faculty">Faculty Member</option>
+                        {!isHod && <option value="hod">HOD</option>}
+                        {!isHod && <option value="admin">System Administrator</option>}
+                      </select>
+                    </div>
+
+                    <div className="col-md-6">
+                      <label className="form-label small fw-medium text-secondary">Initial Password *</label>
+                      <input
+                        type="password"
+                        className="form-control"
+                        value={newUser.password}
+                        onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+                        required
+                        minLength={6}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="row g-3 mb-3">
+                    <div className="col-md-6">
+                      <label className="form-label small fw-medium text-secondary">Department *</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        value={newUser.department}
+                        onChange={(e) => setNewUser({ ...newUser, department: e.target.value })}
+                        required
+                      />
+                    </div>
+
+                    <div className="col-md-6">
+                      <label className="form-label small fw-medium text-secondary">Employee / Faculty ID</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        placeholder="e.g. CSE-FAC-010"
+                        value={newUser.faculty_id}
+                        onChange={(e) => setNewUser({ ...newUser, faculty_id: e.target.value })}
+                        required={newUser.role === 'faculty'}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="row g-3 mb-3">
+                    <div className="col-md-6">
+                      <label className="form-label small fw-medium text-secondary">Designation</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        value={newUser.designation}
+                        onChange={(e) => setNewUser({ ...newUser, designation: e.target.value })}
+                      />
+                    </div>
+
+                    <div className="col-md-6">
+                      <label className="form-label small fw-medium text-secondary">Phone</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        placeholder="+91 98201 44520"
+                        value={newUser.phone}
+                        onChange={(e) => setNewUser({ ...newUser, phone: e.target.value })}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="form-label small fw-medium text-secondary">
+                      Subject Domains (comma-separated)
+                    </label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      placeholder="Data Structures, Cloud Computing, Algorithms"
+                      value={newUser.subject_domains}
+                      onChange={(e) =>
+                        setNewUser({ ...newUser, subject_domains: e.target.value })
+                      }
+                    />
+                  </div>
+                </div>
+                <div className="modal-footer border-top bg-light px-4 py-3">
+                  <button
+                    type="button"
