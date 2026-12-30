@@ -183,3 +183,65 @@ export default function Navbar() {
               <div className="position-relative ms-1" ref={notifRef}>
                 <button
                   type="button"
+                  className="btn btn-sm btn-subtle position-relative px-2 py-1"
+                  onClick={() => {
+                    setShowNotifs(!showNotifs);
+                    if (!showNotifs) loadNotifications();
+                  }}
+                  title="Messages & Notifications"
+                >
+                  <i className="bi bi-bell" />
+                  {unreadCount > 0 && (
+                    <span
+                      className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                      style={{ fontSize: '0.65rem' }}
+                    >
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {showNotifs && (
+                  <div
+                    className="minimal-card position-absolute end-0 mt-2 shadow-lg overflow-hidden"
+                    style={{ width: '360px', maxWidth: '92vw', zIndex: 1050 }}
+                  >
+                    <div
+                      className="px-3 py-2 border-bottom d-flex justify-content-between align-items-center bg-light"
+                      style={{ borderColor: '#e2e8f0' }}
+                    >
+                      <span className="fw-semibold small text-dark">
+                        Messages &amp; Alerts ({unreadCount} unread)
+                      </span>
+                      {unreadCount > 0 && (
+                        <button
+                          type="button"
+                          className="btn btn-link btn-sm p-0 text-decoration-none small text-dark"
+                          onClick={handleMarkAllRead}
+                        >
+                          Mark all read
+                        </button>
+                      )}
+                    </div>
+
+                    <div style={{ maxHeight: '340px', overflowY: 'auto' }}>
+                      {notifications.length === 0 ? (
+                        <div className="p-4 text-center text-muted small">No notifications yet.</div>
+                      ) : (
+                        notifications.map((n) => (
+                          <div
+                            key={n.id}
+                            className={`p-3 border-bottom ${n.is_read ? 'bg-white' : 'bg-light'}`}
+                            style={{ borderColor: '#f1f5f9', cursor: n.is_read ? 'default' : 'pointer' }}
+                            onClick={() => {
+                              if (!n.is_read) handleMarkRead(n.id);
+                            }}
+                          >
+                            <div className="d-flex justify-content-between align-items-start gap-2">
+                              <div className="fw-semibold small text-dark">{n.title}</div>
+                              {!n.is_read && (
+                                <span
+                                  className="rounded-circle bg-primary flex-shrink-0 mt-1"
+                                  style={{ width: '7px', height: '7px' }}
+                                />
+                              )}
