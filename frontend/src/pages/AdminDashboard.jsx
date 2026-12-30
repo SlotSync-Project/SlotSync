@@ -193,3 +193,56 @@ export default function AdminDashboard() {
           <i className="bi bi-check-circle me-2" />
           {successMsg}
           <button type="button" className="btn-close btn-sm" onClick={() => setSuccessMsg('')} />
+        </div>
+      )}
+
+      {/* KPI Strip */}
+      {stats && (
+        <div className="row g-3 mb-4">
+          <div className="col-6 col-md-4 col-xl">
+            <div className="minimal-card p-3">
+              <div className="text-muted small fw-medium">Total Users</div>
+              <div className="fs-4 fw-semibold text-dark mt-1">{stats.total_users || 0}</div>
+            </div>
+          </div>
+          <div className="col-6 col-md-4 col-xl">
+            <div className="minimal-card p-3">
+              <div className="text-muted small fw-medium">Faculty</div>
+              <div className="fs-4 fw-semibold text-dark mt-1">{stats.total_faculty || 0}</div>
+            </div>
+          </div>
+          {!isHod && (
+<div className="col-6 col-md-4 col-xl">
+            <div className="minimal-card p-3">
+              <div className="text-muted small fw-medium">HODs</div>
+              <div className="fs-4 fw-semibold text-dark mt-1">{stats.total_hods || 0}</div>
+            </div>
+          </div>
+)}
+          {!isHod && (
+<div className="col-6 col-md-6 col-xl">
+            <div className="minimal-card p-3">
+              <div className="text-muted small fw-medium">Admins</div>
+              <div className="fs-4 fw-semibold text-dark mt-1">{stats.total_admins || 0}</div>
+            </div>
+          </div>
+)}
+          <div className="col-12 col-md-6 col-xl">
+            <div className="minimal-card p-3">
+              <div className="text-muted small fw-medium">Active Accounts</div>
+              <div className="fs-4 fw-semibold text-dark mt-1">{stats.active_users || 0}</div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Search & Filters */}
+      <div className="minimal-card p-3 mb-4">
+        <div className="row g-2 align-items-center">
+          <div className="col-12 col-md-5">
+            <div className="input-group input-group-sm">
+              <span className="input-group-text bg-white border-end-0 text-muted">
+                <i className="bi bi-search" />
+              </span>
+              <input
+                type="text"
