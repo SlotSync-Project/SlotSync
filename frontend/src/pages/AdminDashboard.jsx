@@ -491,3 +491,104 @@ export default function AdminDashboard() {
                     <div className="col-md-6">
                       <label className="form-label small fw-medium text-secondary">Department</label>
                       <input
+                        type="text"
+                        className="form-control"
+                        value={editingUser.department}
+                        onChange={(e) =>
+                          setEditingUser({ ...editingUser, department: e.target.value })
+                        }
+                        required
+                      />
+                    </div>
+
+                    <div className="col-md-6">
+                      <label className="form-label small fw-medium text-secondary">Designation</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        value={editingUser.designation || ''}
+                        onChange={(e) =>
+                          setEditingUser({ ...editingUser, designation: e.target.value })
+                        }
+                      />
+                    </div>
+                  </div>
+
+                  <div className="mb-3">
+                    <label className="form-label small fw-medium text-secondary">
+                      Subject Domains (comma-separated)
+                    </label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      placeholder="Operating Systems, Computer Networks, Database Systems"
+                      value={editingUser.subject_domains}
+                      onChange={(e) =>
+                        setEditingUser({ ...editingUser, subject_domains: e.target.value })
+                      }
+                    />
+                  </div>
+
+                  <div>
+                    <label className="form-label small fw-medium text-secondary">Phone</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      value={editingUser.phone || ''}
+                      onChange={(e) =>
+                        setEditingUser({ ...editingUser, phone: e.target.value })
+                      }
+                    />
+                  </div>
+                </div>
+                <div className="modal-footer border-top bg-light px-4 py-3">
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-subtle px-3"
+                    onClick={() => setEditingUser(null)}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="btn btn-sm btn-ink px-4">
+                    Save Changes
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add User Modal */}
+      {showAddModal && (
+        <div
+          className="modal show d-block"
+          style={{ backgroundColor: 'rgba(15, 23, 42, 0.45)' }}
+          tabIndex="-1"
+        >
+          <div className="modal-dialog modal-dialog-centered modal-lg">
+            <div className="modal-content border-0 rounded-4 overflow-hidden shadow">
+              <form onSubmit={handleCreateUser}>
+                <div className="modal-header border-bottom bg-white px-4 py-3">
+                  <h6 className="modal-title fw-semibold">Provision New User</h6>
+                  <button
+                    type="button"
+                    className="btn-close"
+                    onClick={() => setShowAddModal(false)}
+                  />
+                </div>
+                <div className="modal-body p-4">
+                  <div className="row g-3 mb-3">
+                    <div className="col-md-6">
+                      <label className="form-label small fw-medium text-secondary">Full Name *</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        placeholder="e.g. Dr. Meenakshi Sundaram"
+                        value={newUser.name}
+                        onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
+                        required
+                      />
+                    </div>
+                    <div className="col-md-6">
+                      <label className="form-label small fw-medium text-secondary">Email *</label>
