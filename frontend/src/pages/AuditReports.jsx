@@ -92,4 +92,113 @@ export default function AuditReports() {
         u.covered_topics,
         u.total_topics,
         `${u.completion_percent}%`,
+      ]),
+    ];
+
+    const csvContent = rows.map((r) => r.join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `departmental-audit-${report.period}-${report.endDate}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="container-fluid px-4 py-4">
+      {/* Header */}
+      <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 gap-3">
+        <div>
+          <h4 className="fw-semibold mb-1 text-dark">Departmental Review &amp; Audit Reports</h4>
+          <p className="text-muted small mb-0">
+            Weekly &amp; monthly syllabus coverage, faculty teaching hours, and substitution tallies
+          </p>
+        </div>
+
+        <div className="d-flex gap-2">
+          <button
+            type="button"
+            className="btn btn-sm btn-subtle px-3 py-2"
+            onClick={() => window.print()}
+            disabled={!report}
+          >
+            <i className="bi bi-printer me-1" />
+            Print
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-ink px-3 py-2"
+            onClick={handleExportCSV}
+            disabled={!report}
+          >
+            <i className="bi bi-download me-1" />
+            Export CSV
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="alert alert-danger py-2 px-3 small rounded-3 border-0">
+          <i className="bi bi-exclamation-circle me-2" />
+          {error}
+        </div>
+      )}
+
+      {/* Filter Bar */}
+      <div className="minimal-card p-3 px-4 mb-4">
+        <div className="row g-3 align-items-center">
+          <div className="col-auto">
+            <div className="segmented-tabs">
+              <button
+                type="button"
+                className={`segmented-tab ${period === 'weekly' ? 'active' : ''}`}
+                onClick={() => handlePeriodSwitch('weekly')}
+              >
+                Weekly Report
+              </button>
+              <button
+                type="button"
+                className={`segmented-tab ${period === 'monthly' ? 'active' : ''}`}
+                onClick={() => handlePeriodSwitch('monthly')}
+              >
+                Monthly Report
+              </button>
+            </div>
+          </div>
+
+          <div className="col-6 col-md-auto">
+            <input
+              type="date"
+              className="form-control form-control-sm"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+            />
+          </div>
+          <div className="col-6 col-md-auto">
+            <input
+              type="date"
+              className="form-control form-control-sm"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+            />
+          </div>
+          <div className="col-8 col-md-auto">
+            <select
+              className="form-select form-select-sm"
+              value={department}
+              onChange={(e) => setDepartment(e.target.value)}
+            >
+              <option value="all">All Departments</option>
+              {(report?.departments || []).map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="col-4 col-md-auto">
+            <button
+              type="button"
+              className="btn btn-sm btn-ink px-3"
 // draft
