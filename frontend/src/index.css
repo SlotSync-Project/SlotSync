@@ -189,3 +189,65 @@ code, kbd, samp, pre, .font-monospace {
 
 .table-minimal tbody tr:last-child td {
   border-bottom: none;
+}
+
+.table-minimal tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+/* Timetable Grid Cell */
+.slot-card {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #0f172a;
+  border-radius: 8px;
+  padding: 0.55rem 0.65rem;
+}
+
+.slot-empty-btn {
+  border: 1px dashed #cbd5e1;
+  background: transparent;
+  color: #64748b;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  padding: 0.65rem 0.5rem;
+  width: 100%;
+  transition: all 0.15s ease;
+}
+
+.slot-empty-btn:hover {
+  border-color: #0f172a;
+  color: #0f172a;
+  background-color: #f8fafc;
+}
+
+/* Top Navbar */
+.minimal-navbar {
+  background-color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.nav-item-link {
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 0.42rem 0.75rem;
+  border-radius: 8px;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.nav-item-link:hover {
+  color: var(--text-primary);
+  background-color: #f1f5f9;
+}
+
+.nav-item-link.active {
+  color: var(--text-primary);
+  background-color: #f1f5f9;
+  font-weight: 600;
+}
