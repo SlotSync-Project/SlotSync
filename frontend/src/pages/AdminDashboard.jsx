@@ -696,3 +696,20 @@ export default function AdminDashboard() {
                 <div className="modal-footer border-top bg-light px-4 py-3">
                   <button
                     type="button"
+                    className="btn btn-sm btn-subtle px-3"
+                    onClick={() => setShowAddModal(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="btn btn-sm btn-ink px-4">
+                    Create Account
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
