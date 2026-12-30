@@ -425,3 +425,69 @@ export default function AdminDashboard() {
             <div className="modal-content border-0 rounded-4 overflow-hidden shadow">
               <form onSubmit={handleSaveEdit}>
                 <div className="modal-header border-bottom bg-white px-4 py-3">
+                  <h6 className="modal-title fw-semibold">Edit User Profile</h6>
+                  <button
+                    type="button"
+                    className="btn-close"
+                    onClick={() => setEditingUser(null)}
+                  />
+                </div>
+                <div className="modal-body p-4">
+                  <div className="row g-3 mb-3">
+                    <div className="col-md-6">
+                      <label className="form-label small fw-medium text-secondary">Full Name</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        value={editingUser.name}
+                        onChange={(e) =>
+                          setEditingUser({ ...editingUser, name: e.target.value })
+                        }
+                        required
+                      />
+                    </div>
+                    <div className="col-md-6">
+                      <label className="form-label small fw-medium text-secondary">Email</label>
+                      <input
+                        type="email"
+                        className="form-control bg-light"
+                        value={editingUser.email}
+                        disabled
+                      />
+                    </div>
+                  </div>
+
+                  <div className="row g-3 mb-3">
+                    <div className="col-md-6">
+                      <label className="form-label small fw-medium text-secondary">Role</label>
+                      <select
+                        className="form-select"
+                        value={editingUser.role}
+                        onChange={(e) =>
+                          setEditingUser({ ...editingUser, role: e.target.value })
+                        }
+                        disabled={editingUser.id === currentUser.id}
+                      >
+                        <option value="faculty">Faculty Member</option>
+                        {!isHod && <option value="hod">HOD</option>}
+                        {!isHod && <option value="admin">System Administrator</option>}
+                      </select>
+                    </div>
+
+                    <div className="col-md-6">
+                      <label className="form-label small fw-medium text-secondary">Employee / Faculty ID</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        value={editingUser.faculty_id || ''}
+                        onChange={(e) =>
+                          setEditingUser({ ...editingUser, faculty_id: e.target.value })
+                        }
+                      />
+                    </div>
+                  </div>
+
+                  <div className="row g-3 mb-3">
+                    <div className="col-md-6">
+                      <label className="form-label small fw-medium text-secondary">Department</label>
+                      <input
