@@ -298,3 +298,130 @@ export default function AdminDashboard() {
                 <th>Name</th>
                 <th>Role</th>
                 <th>Code</th>
+                <th>Department</th>
+                <th>Subject Domains</th>
+                <th>Status</th>
+                <th className="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan="7" className="text-center py-5 text-muted small">
+                    Loading directory...
+                  </td>
+                </tr>
+              ) : users.length === 0 ? (
+                <tr>
+                  <td colSpan="7" className="text-center py-5 text-muted small">
+                    No users match your filters.
+                  </td>
+                </tr>
+              ) : (
+                users.map((u) => {
+                  const pill = getRolePill(u.role);
+                  return (
+                    <tr key={u.id}>
+                      <td>
+                        <div className="fw-semibold text-dark small">{u.name}</div>
+                        <div className="text-muted" style={{ fontSize: '0.76rem' }}>
+                          {u.email}
+                        </div>
+                      </td>
+
+                      <td>
+                        <span className={`pill ${pill.cls}`}>{pill.label}</span>
+                      </td>
+
+                      <td>
+                        {u.faculty_id ? (
+                          <span className="font-monospace small text-secondary">{u.faculty_id}</span>
+                        ) : (
+                          <span className="text-muted small">—</span>
+                        )}
+                      </td>
+
+                      <td>
+                        <div className="small text-dark">{u.department}</div>
+                        <div className="text-muted" style={{ fontSize: '0.75rem' }}>
+                          {u.designation || u.role}
+                        </div>
+                      </td>
+
+                      <td>
+                        {u.subject_domains && u.subject_domains.length > 0 ? (
+                          <div className="d-flex flex-wrap gap-1">
+                            {u.subject_domains.slice(0, 3).map((dom) => (
+                              <span key={dom} className="pill pill-neutral">
+                                {dom}
+                              </span>
+                            ))}
+                            {u.subject_domains.length > 3 && (
+                              <span
+                                className="pill pill-neutral"
+                                title={u.subject_domains.slice(3).join(', ')}
+                              >
+                                +{u.subject_domains.length - 3}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-muted small">—</span>
+                        )}
+                      </td>
+
+                      <td>
+                        <span className={`pill ${u.is_active ? 'pill-success' : 'pill-danger'}`}>
+                          {u.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                      </td>
+
+                      <td className="text-end">
+                        <div className="d-inline-flex gap-1">
+                          <button
+                            className="btn btn-sm btn-subtle px-2 py-1"
+                            title="Edit"
+                            onClick={() =>
+                              setEditingUser({
+                                ...u,
+                                subject_domains: Array.isArray(u.subject_domains)
+                                  ? u.subject_domains.join(', ')
+                                  : '',
+                              })
+                            }
+                          >
+                            <i className="bi bi-pencil" />
+                          </button>
+                          {u.id !== currentUser.id && (
+                            <>
+                              <button
+                                className="btn btn-sm btn-subtle px-2 py-1"
+                                title={u.is_active ? 'Deactivate' : 'Activate'}
+                                onClick={() => handleToggleStatus(u)}
+                              >
+                                <i className={`bi ${u.is_active ? 'bi-pause' : 'bi-play'}`} />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Edit User Modal */}
+      {editingUser && (
+        <div
+          className="modal show d-block"
+          style={{ backgroundColor: 'rgba(15, 23, 42, 0.45)' }}
+          tabIndex="-1"
+        >
+          <div className="modal-dialog modal-dialog-centered modal-lg">
+            <div className="modal-content border-0 rounded-4 overflow-hidden shadow">
+              <form onSubmit={handleSaveEdit}>
+                <div className="modal-header border-bottom bg-white px-4 py-3">
