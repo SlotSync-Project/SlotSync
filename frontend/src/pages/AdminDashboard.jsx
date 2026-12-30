@@ -246,3 +246,55 @@ export default function AdminDashboard() {
               </span>
               <input
                 type="text"
+                className="form-control border-start-0"
+                placeholder="Search by name, email, or ID..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="col-6 col-md-3">
+            <select hidden={isHod}
+              className="form-select form-select-sm"
+              value={selectedRole}
+              onChange={(e) => setSelectedRole(e.target.value)}
+            >
+              <option value="all">All Roles</option>
+              <option value="faculty">Faculty</option>
+              {!isHod && <option value="hod">HOD</option>}
+              {!isHod && <option value="admin">Admin</option>}
+            </select>
+          </div>
+
+          <div className="col-6 col-md-4">
+            <select
+              className="form-select form-select-sm"
+              value={selectedDept}
+              onChange={(e) => setSelectedDept(e.target.value)}
+            >
+              <option value="all">All Departments</option>
+              {departments.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* Directory Table */}
+      <div className="minimal-card overflow-hidden">
+        <div className="px-4 py-3 border-bottom d-flex justify-content-between align-items-center" style={{ borderColor: '#e2e8f0' }}>
+          <h6 className="fw-semibold text-dark mb-0">{isHod ? 'Faculty Directory' : 'Platform Users Directory'}</h6>
+          <span className="text-muted small">{users.length} total</span>
+        </div>
+
+        <div className="table-responsive">
+          <table className="table table-minimal mb-0">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Code</th>
