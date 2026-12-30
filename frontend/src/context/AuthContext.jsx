@@ -47,3 +47,37 @@ export function AuthProvider({ children }) {
 
   const logout = () => {
     sessionStorage.removeItem('token');
+    sessionStorage.removeItem('user');
+    setToken(null);
+    setUser(null);
+  };
+
+  const updateUserProfile = (updatedUser) => {
+    setUser(updatedUser);
+    sessionStorage.setItem('user', JSON.stringify(updatedUser));
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        loading,
+        isAuthenticated: !!token && !!user,
+        login,
+        logout,
+        updateUserProfile,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+}
