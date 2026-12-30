@@ -73,4 +73,123 @@ export default function AdminDashboard() {
         setSuccessMsg(res.data.message);
         fetchUsers();
       }
-// draft
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to update user status');
+    }
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    try {
+      setError('');
+      setSuccessMsg('');
+      const res = await api.put(`/users/${editingUser.id}`, {
+        name: editingUser.name,
+        department: editingUser.department,
+        designation: editingUser.designation,
+        subject_domains: editingUser.subject_domains,
+        role: editingUser.role,
+        faculty_id: editingUser.faculty_id,
+        phone: editingUser.phone,
+      });
+
+      if (res.data.success) {
+        setSuccessMsg('User profile updated');
+        setEditingUser(null);
+        fetchUsers();
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to update user');
+    }
+  };
+
+  const handleCreateUser = async (e) => {
+    e.preventDefault();
+    try {
+      setError('');
+      setSuccessMsg('');
+      const res = await api.post('/auth/register', {
+        ...newUser,
+        subject_domains: newUser.subject_domains
+          ? newUser.subject_domains.split(',').map((s) => s.trim()).filter(Boolean)
+          : [],
+      });
+
+      if (res.data.success) {
+        setSuccessMsg(`Account created for ${newUser.name}`);
+        setShowAddModal(false);
+        setNewUser({
+          name: '',
+          email: '',
+          password: '',
+          role: 'faculty',
+          department: 'Computer Science & Engineering',
+          faculty_id: '',
+          designation: 'Assistant Professor',
+          subject_domains: '',
+          phone: '',
+        });
+        fetchUsers();
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to create user');
+    }
+  };
+
+  const getRolePill = (role) => {
+    if (role === 'admin') return { label: 'Admin', cls: 'pill-info' };
+    if (role === 'hod') return { label: 'HOD', cls: 'pill-warning' };
+    return { label: 'Faculty', cls: 'pill-neutral' };
+  };
+
+  return (
+    <div className="container-fluid px-4 py-4">
+      {/* Header */}
+      <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 gap-3">
+        <div>
+          <h4 className="fw-semibold mb-1 text-dark">{isHod ? 'Faculty Accounts' : 'System Administration'}</h4>
+          <p className="text-muted small mb-0">
+            {isHod ? 'Create and manage faculty accounts' : 'Manage all user accounts, roles and access'}
+          </p>
+        </div>
+
+        <div className="d-flex flex-wrap gap-2">
+          <Link to="/scheduling" className="btn btn-sm btn-subtle px-3 py-2">
+            <i className="bi bi-calendar3 me-1" />
+            Scheduling
+          </Link>
+          <Link to="/leaves" className="btn btn-sm btn-subtle px-3 py-2">
+            <i className="bi bi-arrow-left-right me-1" />
+            Leaves
+          </Link>
+          <Link to="/syllabus" className="btn btn-sm btn-subtle px-3 py-2">
+            <i className="bi bi-journal-check me-1" />
+            Progress
+          </Link>
+          <Link to="/reports" className="btn btn-sm btn-subtle px-3 py-2">
+            <i className="bi bi-file-earmark-bar-graph me-1" />
+            Reports
+          </Link>
+          <button
+            className="btn btn-sm btn-ink px-3 py-2"
+            onClick={() => setShowAddModal(true)}
+          >
+            <i className="bi bi-plus-lg me-1" />
+            Add User
+          </button>
+        </div>
+      </div>
+
+      {/* Notifications */}
+      {error && (
+        <div className="alert alert-danger alert-dismissible fade show py-2 px-3 small rounded-3 border-0" role="alert">
+          <i className="bi bi-exclamation-circle me-2" />
+          {error}
+          <button type="button" className="btn-close btn-sm" onClick={() => setError('')} />
+        </div>
+      )}
+      {successMsg && (
+        <div className="alert alert-success alert-dismissible fade show py-2 px-3 small rounded-3 border-0" role="alert">
+          <i className="bi bi-check-circle me-2" />
+          {successMsg}
+          <button type="button" className="btn-close btn-sm" onClick={() => setSuccessMsg('')} />
