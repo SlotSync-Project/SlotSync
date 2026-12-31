@@ -199,3 +199,63 @@ export default function FacultyDashboard() {
         </div>
       </div>
 
+      {/* Main Workspace */}
+      <div className="row g-4">
+        {/* Left: Daily Schedule & Free Periods */}
+        <div className="col-12 col-lg-7">
+          <div className="minimal-card overflow-hidden mb-4">
+            <div
+              className="px-4 py-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2"
+              style={{ borderColor: '#e2e8f0' }}
+            >
+              <div>
+                <h6 className="fw-semibold text-dark mb-0">Daily Schedule &amp; Free Periods</h6>
+                <span className="text-muted" style={{ fontSize: '0.76rem' }}>
+                  {activeDayData
+                    ? `${activeDayData.scheduledHours}/${workload?.dailyCap ?? 4}h scheduled · ${activeDayData.freePeriods?.length || 0} free period(s)`
+                    : selectedDay}
+                </span>
+              </div>
+
+              <div className="segmented-tabs">
+                {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    className={`segmented-tab ${selectedDay === d ? 'active' : ''}`}
+                    style={{ padding: '0.3rem 0.6rem', fontSize: '0.78rem' }}
+                    onClick={() => setSelectedDay(d)}
+                  >
+                    {d.slice(0, 3)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {loading ? (
+              <div className="p-5 text-center text-muted small">Loading workload...</div>
+            ) : (
+              <div className="table-responsive">
+                <table className="table table-minimal mb-0">
+                  <thead>
+                    <tr>
+                      <th>Period</th>
+                      <th>Status</th>
+                      <th>Subject / Batch</th>
+                      <th>Classroom</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dayPeriods.map((p) => (
+                      <tr key={p.slot_number}>
+                        <td className="text-nowrap">
+                          <div className="fw-medium text-dark small">{p.label}</div>
+                          <div className="text-muted" style={{ fontSize: '0.74rem' }}>
+                            {p.time}
+                          </div>
+                        </td>
+                        <td>
+                          {p.type === 'lecture' ? (
+                            <span className="pill pill-info">Scheduled</span>
+                          ) : (
+                            <span className="pill pill-success">Free Period</span>
