@@ -158,3 +158,103 @@ export default function HodDashboard() {
                 Allot Substitutes <i className="bi bi-arrow-right ms-1" />
               </Link>
             </div>
+
+            {loading ? (
+              <div className="p-4 text-center text-muted small">Loading requests...</div>
+            ) : pendingLeaves.length === 0 ? (
+              <div className="p-5 text-center text-muted small">
+                <i className="bi bi-check2-circle fs-4 d-block mb-2 opacity-50" />
+                No pending leave requests to review.
+              </div>
+            ) : (
+              <div className="d-flex flex-column divide-y">
+                {pendingLeaves.map((lv) => (
+                  <div key={lv.id} className="p-3 px-4 border-bottom" style={{ borderColor: '#f1f5f9' }}>
+                    <div className="d-flex justify-content-between align-items-start gap-2">
+                      <div>
+                        <div className="d-flex align-items-center gap-2 flex-wrap">
+                          <span className="fw-semibold text-dark small">{lv.faculty_name}</span>
+                          <span className={`pill ${lv.leave_type === 'emergency' ? 'pill-danger' : 'pill-info'}`}>
+                            {lv.leave_type}
+                          </span>
+                        </div>
+                        <div className="text-muted small mt-1">
+                          {lv.start_date === lv.end_date
+                            ? lv.start_date
+                            : `${lv.start_date} – ${lv.end_date}`}{' '}
+                          &middot; {lv.disruptedSlots?.length || 0} slot(s) affected
+                        </div>
+                        <div className="text-secondary mt-1" style={{ fontSize: '0.8rem' }}>
+                          {lv.reason}
+                        </div>
+                      </div>
+
+                      <div className="d-flex gap-1 flex-shrink-0">
+                        <button
+                          className="btn btn-sm btn-ink"
+                          onClick={() => handleQuickReview(lv.id, 'approved')}
+                        >
+                          Approve
+                        </button>
+                        <button
+                          className="btn btn-sm btn-subtle text-danger"
+                          onClick={() => handleQuickReview(lv.id, 'rejected')}
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Faculty Progress & Workload Monitor */}
+        <div className="col-12 col-xl-7">
+          <div className="minimal-card overflow-hidden h-100">
+            <div
+              className="px-4 py-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2"
+              style={{ borderColor: '#e2e8f0' }}
+            >
+              <h6 className="fw-semibold mb-0 text-dark">Faculty Progress &amp; Workload</h6>
+              <select
+                className="form-select form-select-sm"
+                style={{ width: 'auto', minWidth: '180px' }}
+                value={deptFilter}
+                onChange={(e) => setDeptFilter(e.target.value)}
+              >
+                <option value="all">All Departments</option>
+                {departments.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {loading ? (
+              <div className="p-4 text-center text-muted small">Loading faculty progress...</div>
+            ) : (
+              <div className="table-responsive">
+                <table className="table table-minimal mb-0">
+                  <thead>
+                    <tr>
+                      <th>Faculty</th>
+                      <th>Weekly Load</th>
+                      <th>Conducted</th>
+                      <th>Subs Done</th>
+                      <th style={{ width: '28%' }}>Syllabus Progress</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredFaculty.map((fac) => (
+                      <tr key={fac.id}>
+                        <td>
+                          <div className="fw-semibold text-dark small">{fac.name}</div>
+                          <div className="text-muted" style={{ fontSize: '0.73rem' }}>
+                            {fac.faculty_code} &middot; {fac.department}
+                          </div>
+                        </td>
+                        <td className="small text-dark">
