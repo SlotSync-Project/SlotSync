@@ -386,4 +386,103 @@ export default function LeavesAndSubstitutes() {
                     >
                       Planned
                     </button>
-// draft
+                  </div>
+                </div>
+
+                <div className="row g-2 mb-3">
+                  <div className="col-6">
+                    <label className="form-label small fw-medium text-secondary">From *</label>
+                    <input
+                      type="date"
+                      className={`form-control ${fieldErrors.start_date ? 'is-invalid' : ''}`}
+                      value={leaveForm.start_date}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setLeaveForm((prev) => ({
+                          ...prev,
+                          start_date: val,
+                          end_date: prev.end_date < val ? val : prev.end_date,
+                        }));
+                        setFieldErrors({ ...fieldErrors, start_date: '' });
+                      }}
+                    />
+                    {fieldErrors.start_date && (
+                      <div className="invalid-feedback">{fieldErrors.start_date}</div>
+                    )}
+                  </div>
+                  <div className="col-6">
+                    <label className="form-label small fw-medium text-secondary">To *</label>
+                    <input
+                      type="date"
+                      className={`form-control ${fieldErrors.end_date ? 'is-invalid' : ''}`}
+                      min={leaveForm.start_date}
+                      value={leaveForm.end_date}
+                      onChange={(e) => {
+                        setLeaveForm({ ...leaveForm, end_date: e.target.value });
+                        setFieldErrors({ ...fieldErrors, end_date: '' });
+                      }}
+                    />
+                    {fieldErrors.end_date && (
+                      <div className="invalid-feedback">{fieldErrors.end_date}</div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mb-3">
+                  <label className="form-label small fw-medium text-secondary">Reason *</label>
+                  <textarea
+                    rows="3"
+                    className={`form-control ${fieldErrors.reason ? 'is-invalid' : ''}`}
+                    placeholder="Minimum 5 characters (e.g. Medical appointment, FDP workshop)..."
+                    value={leaveForm.reason}
+                    onChange={(e) => {
+                      setLeaveForm({ ...leaveForm, reason: e.target.value });
+                      if (fieldErrors.reason) setFieldErrors({ ...fieldErrors, reason: '' });
+                    }}
+                  />
+                  {fieldErrors.reason && (
+                    <div className="invalid-feedback">{fieldErrors.reason}</div>
+                  )}
+                </div>
+
+                <button type="submit" disabled={submittingLeave} className="btn btn-ink w-100 py-2">
+                  {submittingLeave ? 'Submitting...' : 'Submit Leave Request'}
+                </button>
+              </form>
+            </div>
+          </div>
+          )}
+
+
+          <div className={canReview ? 'col-12' : 'col-12 col-lg-8'}>
+            {loading ? (
+              <div className="minimal-card p-5 text-center text-muted small">
+                Loading leave records...
+              </div>
+            ) : filteredLeaves.length === 0 ? (
+              <div className="minimal-card p-5 text-center text-muted">
+                <i className="bi bi-calendar2-check fs-4 d-block mb-2 opacity-50" />
+                <div className="fw-medium text-dark small mb-1">No Leave Records</div>
+                <div className="small">No leaves match the selected filter.</div>
+              </div>
+            ) : (
+              <div className="d-flex flex-column gap-3">
+                {filteredLeaves.map((lv) => {
+                  const isApproved = ['approved', 'active'].includes(lv.status);
+                  return (
+                    <div key={lv.id} className="minimal-card overflow-hidden">
+                      <div
+                        className="px-4 py-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2"
+                        style={{ borderColor: '#e2e8f0' }}
+                      >
+                        <div>
+                          <div className="d-flex align-items-center gap-2 flex-wrap">
+                            <span className={`pill ${lv.leave_type === 'emergency' ? 'pill-danger' : 'pill-info'}`}>
+                              {lv.leave_type === 'emergency' ? 'Emergency' : 'Planned'}
+                            </span>
+                            <span className="fw-semibold text-dark small">
+                              {lv.start_date === lv.end_date
+                                ? lv.start_date
+                                : `${lv.start_date} – ${lv.end_date}`}
+                            </span>
+                            {canReview && (
