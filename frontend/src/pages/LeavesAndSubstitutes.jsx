@@ -719,4 +719,112 @@ export default function LeavesAndSubstitutes() {
                     Allot Substitute Faculty
                   </h6>
                   <div className="small text-muted">
+                    {recModalData.slot.substitution_date} ({recModalData.slot.day_of_week}) &middot;{' '}
+                    {recModalData.slot.slot_label} ({recModalData.slot.start_time}–{recModalData.slot.end_time}) &middot;{' '}
+                    {recModalData.slot.batch_name} ({recModalData.slot.classroom}) &middot;{' '}
+                    <strong className="text-dark">{recModalData.slot.subject_name}</strong>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn-close"
+                  onClick={() => setRecModalData(null)}
+                />
+              </div>
+
+              <div className="modal-body p-4">
+                <div className="text-muted small fw-medium mb-3">
+                  Eligible Colleagues ({recModalData.recommended.length}) &mdash; ranked by domain match &amp; workload balance
+                </div>
+
+                {recModalData.recommended.length === 0 ? (
+                  <div className="alert alert-warning small border-0">
+                    No eligible colleagues are free during {recModalData.slot.slot_label} within daily limits.
+                  </div>
+                ) : (
+                  <div className="d-flex flex-column gap-2 mb-4">
+                    {recModalData.recommended.map((cand, index) => (
+                      <div key={cand.id} className="minimal-card p-3">
+                        <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
+                          <div>
+                            <div className="d-flex align-items-center gap-2 flex-wrap">
+                              <span className="pill pill-neutral font-monospace">#{index + 1}</span>
+                              <span className="fw-semibold text-dark">{cand.name}</span>
+                              <span className="font-monospace small text-muted">{cand.faculty_code}</span>
+                              {cand.domainMatch ? (
+                                <span className="pill pill-success">
+                                  Domain Match: {cand.matchedDomain}
+                                </span>
+                              ) : (
+                                <span className="pill pill-neutral">Cross-Domain</span>
+                              )}
+                            </div>
+
+                            <div className="small text-muted mt-1">
+                              {cand.designation} &middot; {cand.department} &middot;{' '}
+                              <span className="text-dark fw-medium">
+                                Daily load: {cand.currentDailyHours}/{cand.maxDailyHours}h
+                              </span>
+                            </div>
+
+                            <div className="d-flex flex-wrap gap-1 mt-2">
+                              {(cand.subject_domains || []).map((dom) => (
+                                <span key={dom} className="pill pill-neutral">
+                                  {dom}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="flex-shrink-0">
+                            <button
+                              className="btn btn-sm btn-ink px-3"
+                              disabled={assigningId === cand.id}
+                              onClick={() =>
+                                handleAllotSubstitute(recModalData.slot.substitution_id, cand.id)
+                              }
+                            >
+                              {assigningId === cand.id
+                                ? 'Allotting...'
+                                : 'Allot & Notify Faculty'}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {recModalData.ineligible.length > 0 && (
+                  <div className="pt-3 border-top" style={{ borderColor: '#e2e8f0' }}>
+                    <div className="text-muted small fw-medium mb-2">
+                      Unavailable Colleagues ({recModalData.ineligible.length})
+                    </div>
+                    <div className="row g-2">
+                      {recModalData.ineligible.map((ex) => (
+                        <div key={ex.id} className="col-12 col-md-6">
+                          <div className="p-2 px-3 rounded-3 border bg-light d-flex justify-content-between align-items-center small">
+                            <div>
+                              <div className="fw-medium text-dark">{ex.name}</div>
+                              <div className="text-muted" style={{ fontSize: '0.72rem' }}>
+                                {ex.department}
+                              </div>
+                            </div>
+                            <span className="pill pill-danger">{ex.reason}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="modal-footer border-top bg-light px-4 py-3">
+                <button
+                  type="button"
+                  className="btn btn-sm btn-subtle px-3"
+                  onClick={() => setRecModalData(null)}
+                >
+                  Close
+                </button>
 // draft
