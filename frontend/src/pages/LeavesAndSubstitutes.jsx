@@ -638,3 +638,85 @@ export default function LeavesAndSubstitutes() {
                     <th>Allotted By</th>
                     <th>Status</th>
                     <th className="text-end">Acknowledgement</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {incomingSubs.map((sub) => (
+                    <tr key={sub.id}>
+                      <td>
+                        <div className="fw-medium text-dark small">
+                          {sub.substitution_date} &middot; {sub.day_of_week}
+                        </div>
+                        <div className="text-muted" style={{ fontSize: '0.75rem' }}>
+                          {sub.slot_label} ({sub.start_time}–{sub.end_time})
+                        </div>
+                      </td>
+                      <td>
+                        <div className="fw-medium small text-dark">{sub.original_faculty_name}</div>
+                        <span className={`pill mt-1 ${sub.leave_type === 'emergency' ? 'pill-danger' : 'pill-neutral'}`}>
+                          {sub.leave_type}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="fw-medium small">{sub.batch_name}</div>
+                        <div className="text-muted" style={{ fontSize: '0.75rem' }}>
+                          {sub.classroom}
+                        </div>
+                      </td>
+                      <td>
+                        <div className="fw-medium small text-dark">
+                          {sub.subject_code} &mdash; {sub.subject_name}
+                        </div>
+                        <span className="pill pill-neutral mt-1">{sub.subject_domain}</span>
+                      </td>
+                      <td className="small text-secondary">
+                        {sub.allotted_by_name || 'HOD'}
+                      </td>
+                      <td>{getSubStatusPill(sub.status)}</td>
+                      <td className="text-end">
+                        {sub.status === 'assigned' || sub.status === 'pending' ? (
+                          <div className="d-inline-flex gap-2">
+                            <button
+                              className="btn btn-sm btn-ink"
+                              onClick={() => handleRespond(sub.id, 'accept')}
+                            >
+                              Acknowledge
+                            </button>
+                            <button
+                              className="btn btn-sm btn-subtle text-danger"
+                              onClick={() => handleRespond(sub.id, 'decline')}
+                            >
+                              Decline
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-muted small">
+                            {sub.status === 'accepted' ? 'Confirmed' : 'Declined'}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* SUBSTITUTE RECOMMENDATION MODAL (COORDINATOR / ADMIN) */}
+      {recModalData && (
+        <div
+          className="modal show d-block"
+          style={{ backgroundColor: 'rgba(15, 23, 42, 0.45)' }}
+          tabIndex="-1"
+        >
+          <div className="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable">
+            <div className="modal-content border-0 rounded-4 overflow-hidden shadow">
+              <div className="modal-header border-bottom bg-white px-4 py-3">
+                <div>
+                  <h6 className="modal-title fw-semibold text-dark mb-0">
+                    Allot Substitute Faculty
+                  </h6>
+                  <div className="small text-muted">
+// draft
