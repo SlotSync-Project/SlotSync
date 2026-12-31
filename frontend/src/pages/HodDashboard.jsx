@@ -258,3 +258,38 @@ export default function HodDashboard() {
                           </div>
                         </td>
                         <td className="small text-dark">
+                          {fac.weekly_hours}h ({fac.weekly_lectures} cls)
+                        </td>
+                        <td className="small text-dark">{fac.lectures_conducted}</td>
+                        <td className="small text-dark">{fac.substitutions_done}</td>
+                        <td>
+                          <div className="d-flex align-items-center gap-2">
+                            <div className="progress flex-grow-1" style={{ height: '6px', backgroundColor: '#e2e8f0' }}>
+                              <div
+                                className="progress-bar"
+                                style={{
+                                  width: `${fac.syllabus_percent}%`,
+                                  backgroundColor: '#0f172a',
+                                }}
+                              />
+                            </div>
+                            <span className="small fw-medium text-dark" style={{ minWidth: '36px' }}>
+                              {fac.syllabus_percent}%
+                            </span>
+                          </div>
+                          <div className="text-muted" style={{ fontSize: '0.72rem' }}>
+                            {fac.completed_topics}/{fac.total_topics} topics
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
