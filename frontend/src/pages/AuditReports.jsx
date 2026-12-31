@@ -330,4 +330,40 @@ export default function AuditReports() {
                       </td>
                       <td>
                         <div className="fw-medium text-dark small">
-// draft
+                          {row.subject_code} &mdash; {row.subject_name}
+                        </div>
+                      </td>
+                      <td className="small text-secondary">{row.faculty_names}</td>
+                      <td className="small text-dark">
+                        <strong>Unit {row.unit_number}:</strong> {row.unit_title}
+                      </td>
+                      <td className="small text-muted">
+                        {row.covered_topics} / {row.total_topics}
+                      </td>
+                      <td>
+                        <div className="d-flex align-items-center gap-2">
+                          <div className="progress flex-grow-1" style={{ height: '6px', backgroundColor: '#e2e8f0' }}>
+                            <div
+                              className="progress-bar"
+                              style={{
+                                width: `${row.completion_percent}%`,
+                                backgroundColor: '#0f172a',
+                              }}
+                            />
+                          </div>
+                          <span className="small fw-semibold text-dark" style={{ minWidth: '36px' }}>
+                            {row.completion_percent}%
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
