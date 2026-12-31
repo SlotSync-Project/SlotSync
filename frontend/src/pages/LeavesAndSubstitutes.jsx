@@ -150,4 +150,79 @@ export default function LeavesAndSubstitutes() {
     } finally {
       setLoadingRecs(false);
     }
+  };
+
+  const handleAllotSubstitute = async (subId, substituteFacultyId) => {
+    try {
+      setAssigningId(substituteFacultyId);
+      setError('');
+      setSuccessMsg('');
+      const res = await api.post(`/leaves/substitutions/${subId}/assign`, {
+        substitute_faculty_id: substituteFacultyId,
+      });
+      if (res.data.success) {
+        setSuccessMsg(res.data.message);
+        setRecModalData(null);
+        fetchLeaves();
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to allot substitute');
+    } finally {
+      setAssigningId(null);
+    }
+  };
+
+  const handleRespond = async (subId, action) => {
+    try {
+      setError('');
+      setSuccessMsg('');
+      const res = await api.put(`/leaves/substitutions/${subId}/respond`, { action });
+      if (res.data.success) {
+        setSuccessMsg(res.data.message);
+        fetchLeaves();
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to update response');
+    }
+  };
+
+  const pendingLeavesCount = leaves.filter((l) => l.status === 'pending').length;
+  const approvedLeavesCount = leaves.filter((l) => ['approved', 'active'].includes(l.status)).length;
+  const uncoveredSlotsCount = leaves
+    .filter((l) => ['approved', 'active'].includes(l.status))
+    .flatMap((l) => l.disruptedSlots || [])
+    .filter((s) => s.status === 'unassigned' || s.status === 'declined').length;
+  const incomingAllottedCount = incomingSubs.length;
+
+  const filteredLeaves = leaves.filter((l) => {
+    if (statusFilter === 'all') return true;
+    if (statusFilter === 'approved') return ['approved', 'active'].includes(l.status);
+    return l.status === statusFilter;
+  });
+
+  const getLeaveStatusPill = (status) => {
+    switch (status) {
+      case 'approved':
+      case 'active':
+        return <span className="pill pill-success">Approved</span>;
+      case 'pending':
+        return <span className="pill pill-warning">Pending Review</span>;
+      case 'rejected':
+        return <span className="pill pill-danger">Rejected</span>;
+      default:
+        return <span className="pill pill-neutral">Cancelled</span>;
+    }
+  };
+
+  const getSubStatusPill = (status) => {
+    switch (status) {
+      case 'accepted':
+        return <span className="pill pill-success">Acknowledged</span>;
+      case 'assigned':
+      case 'pending':
+        return <span className="pill pill-info">Allotted (Notified)</span>;
+      case 'declined':
+        return <span className="pill pill-danger">Declined</span>;
+      default:
+        return <span className="pill pill-neutral">Unassigned</span>;
 // draft
