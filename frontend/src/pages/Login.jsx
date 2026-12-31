@@ -43,3 +43,68 @@ export default function Login() {
     <div className="container py-5">
       <div className="row justify-content-center">
         <div className="col-12 col-sm-10 col-md-7 col-lg-5 col-xl-4">
+          {sessionExpired && (
+            <div className="alert alert-warning py-2 px-3 small rounded-3 mb-3 border">
+              Your session expired. Please sign in again.
+            </div>
+          )}
+
+          <div className="minimal-card p-4">
+            <div className="text-center mb-4">
+              <div
+                className="d-inline-flex align-items-center justify-content-center rounded-3 text-white mb-3"
+                style={{ width: '42px', height: '42px', backgroundColor: '#0f172a' }}
+              >
+                <i className="bi bi-mortarboard fs-5" />
+              </div>
+              <h4 className="fw-semibold text-dark mb-1">Sign in to SlotSync</h4>
+              <p className="text-muted small mb-0">
+                Departmental Timetable, Leaves &amp; Audit Portal
+              </p>
+            </div>
+
+            {error && (
+              <div className="alert alert-danger py-2 px-3 small rounded-3 mb-3 border-0">
+                <i className="bi bi-exclamation-circle me-2" />
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} noValidate>
+              <div className="mb-3">
+                <label className="form-label text-secondary small fw-medium mb-1">
+                  Institutional Email
+                </label>
+                <input
+                  type="email"
+                  className={`form-control ${fieldErrors.email ? 'is-invalid' : ''}`}
+                  placeholder="name@college.edu"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (fieldErrors.email) setFieldErrors({ ...fieldErrors, email: '' });
+                  }}
+                />
+                {fieldErrors.email && (
+                  <div className="invalid-feedback">{fieldErrors.email}</div>
+                )}
+              </div>
+
+              <div className="mb-4">
+                <div className="d-flex justify-content-between align-items-center mb-1">
+                  <label className="form-label text-secondary small fw-medium mb-0">
+                    Password
+                  </label>
+                  <button
+                    type="button"
+                    className="btn btn-link btn-sm p-0 text-decoration-none text-muted"
+                    style={{ fontSize: '0.78rem' }}
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  className={`form-control ${fieldErrors.password ? 'is-invalid' : ''}`}
+                  placeholder="Enter password"
