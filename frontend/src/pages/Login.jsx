@@ -108,3 +108,35 @@ export default function Login() {
                   type={showPassword ? 'text' : 'password'}
                   className={`form-control ${fieldErrors.password ? 'is-invalid' : ''}`}
                   placeholder="Enter password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (fieldErrors.password) setFieldErrors({ ...fieldErrors, password: '' });
+                  }}
+                />
+                {fieldErrors.password && (
+                  <div className="invalid-feedback">{fieldErrors.password}</div>
+                )}
+              </div>
+
+              <button type="submit" disabled={submitting} className="btn btn-ink w-100 py-2">
+                {submitting ? (
+                  <>
+                    <span className="spinner-border spinner-border-sm me-2" role="status" />
+                    Signing in...
+                  </>
+                ) : (
+                  'Sign In'
+                )}
+              </button>
+            </form>
+
+            <div className="text-center mt-4 pt-1 text-muted small">
+              No account? Ask your HOD or administrator.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
