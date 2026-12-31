@@ -288,4 +288,102 @@ export default function LeavesAndSubstitutes() {
             </div>
           </div>
         )}
+      </div>
+
+      {/* Tabs */}
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div className="segmented-tabs">
+          <button
+            className={`segmented-tab ${activeTab === 'leaves' ? 'active' : ''}`}
+            onClick={() => setActiveTab('leaves')}
+          >
+            {canReview ? 'Leave Requests & Allotments' : 'My Leave Applications'}
+          </button>
+          {!canReview && (
+            <button
+              className={`segmented-tab ${activeTab === 'incoming' ? 'active' : ''}`}
+              onClick={() => setActiveTab('incoming')}
+            >
+              Allotted Substitution Duties ({incomingAllottedCount})
+            </button>
+          )}
+        </div>
+
+        {activeTab === 'leaves' && (
+          <div className="segmented-tabs">
+            {[
+              { id: 'all', label: 'All' },
+              { id: 'pending', label: 'Pending' },
+              { id: 'approved', label: 'Approved' },
+              { id: 'rejected', label: 'Rejected' },
+            ].map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                className={`segmented-tab ${statusFilter === f.id ? 'active' : ''}`}
+                style={{ padding: '0.35rem 0.7rem', fontSize: '0.8rem' }}
+                onClick={() => setStatusFilter(f.id)}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* TAB 1: LEAVES & SUBSTITUTE ALLOTMENT */}
+      {activeTab === 'leaves' && (
+        <div className="row g-4">
+          {!canReview && (
+          <div className="col-12 col-lg-4">
+            <div className="minimal-card p-4">
+              <h6 className="fw-semibold mb-1">
+                {canReview ? 'Log Leave on Behalf of Faculty' : 'Apply for Leave'}
+              </h6>
+              <p className="text-muted small mb-3">
+                Disrupted lecture slots are flagged automatically for HOD review and substitute allotment.
+              </p>
+
+              <form onSubmit={handleCreateLeave} noValidate>
+                {canReview && (
+                  <div className="mb-3">
+                    <label className="form-label small fw-medium text-secondary">Faculty Member *</label>
+                    <select
+                      className="form-select"
+                      value={leaveForm.faculty_id}
+                      onChange={(e) => setLeaveForm({ ...leaveForm, faculty_id: e.target.value })}
+                      required
+                    >
+                      {facultyList.map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.name} ({f.faculty_id})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <div className="mb-3">
+                  <label className="form-label small fw-medium text-secondary d-block mb-2">
+                    Leave Type
+                  </label>
+                  <div className="segmented-tabs w-100">
+                    <button
+                      type="button"
+                      className={`segmented-tab flex-fill ${
+                        leaveForm.leave_type === 'emergency' ? 'active' : ''
+                      }`}
+                      onClick={() => setLeaveForm({ ...leaveForm, leave_type: 'emergency' })}
+                    >
+                      Emergency
+                    </button>
+                    <button
+                      type="button"
+                      className={`segmented-tab flex-fill ${
+                        leaveForm.leave_type === 'planned' ? 'active' : ''
+                      }`}
+                      onClick={() => setLeaveForm({ ...leaveForm, leave_type: 'planned' })}
+                    >
+                      Planned
+                    </button>
 // draft
