@@ -77,3 +77,77 @@ export default function LeavesAndSubstitutes() {
       setSubmittingLeave(true);
       const payload = {
         leave_type: leaveForm.leave_type,
+        start_date: leaveForm.start_date,
+        end_date: leaveForm.end_date || leaveForm.start_date,
+        reason: leaveForm.reason.trim(),
+      };
+      if (canReview && leaveForm.faculty_id) {
+        payload.faculty_id = parseInt(leaveForm.faculty_id, 10);
+      }
+
+      const res = await api.post('/leaves', payload);
+      if (res.data.success) {
+        setSuccessMsg(res.data.message);
+        setLeaveForm((prev) => ({ ...prev, reason: '' }));
+        setFieldErrors({});
+        fetchLeaves();
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to submit leave request');
+    } finally {
+      setSubmittingLeave(false);
+    }
+  };
+
+  const handleReviewLeave = async (leaveId, decision) => {
+    const notePrompt =
+      decision === 'rejected'
+        ? window.prompt('Optional reason for rejecting this leave:', '')
+        : '';
+    if (decision === 'rejected' && notePrompt === null) return;
+
+    try {
+      setError('');
+      setSuccessMsg('');
+      const res = await api.put(`/leaves/${leaveId}/review`, {
+        decision,
+        review_notes: notePrompt || undefined,
+      });
+      if (res.data.success) {
+        setSuccessMsg(res.data.message);
+        fetchLeaves();
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to review leave request');
+    }
+  };
+
+  const handleCancelLeave = async (leaveId) => {
+    if (!window.confirm('Cancel this leave request and restore scheduled lectures?')) return;
+    try {
+      setError('');
+      setSuccessMsg('');
+      const res = await api.put(`/leaves/${leaveId}/cancel`);
+      if (res.data.success) {
+        setSuccessMsg(res.data.message);
+        fetchLeaves();
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to cancel leave');
+    }
+  };
+
+  const openRecommendations = async (subId) => {
+    try {
+      setLoadingRecs(true);
+      setError('');
+      const res = await api.get(`/leaves/substitutions/${subId}/recommendations`);
+      if (res.data.success) {
+        setRecModalData(res.data.data);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to generate substitute recommendations');
+    } finally {
+      setLoadingRecs(false);
+    }
+// draft
