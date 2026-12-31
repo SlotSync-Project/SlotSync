@@ -225,4 +225,67 @@ export default function LeavesAndSubstitutes() {
         return <span className="pill pill-danger">Declined</span>;
       default:
         return <span className="pill pill-neutral">Unassigned</span>;
+    }
+  };
+
+  return (
+    <div className="container-fluid px-4 py-4">
+      <div className="mb-4">
+        <h4 className="fw-semibold mb-1 text-dark">
+          {canReview ? 'Leave Approvals & Substitute Allotment' : 'Leaves & Substitution Duties'}
+        </h4>
+        <p className="text-muted small mb-0">
+          {canReview
+            ? 'Review faculty leave requests, accept or reject them, and allot clash-free substitute faculty'
+            : 'Apply for planned or emergency leave and view substitution duties allotted by HOD'}
+        </p>
+      </div>
+
+      {error && (
+        <div className="alert alert-danger alert-dismissible fade show py-2 px-3 small rounded-3 border-0" role="alert">
+          <i className="bi bi-exclamation-circle me-2" />
+          {error}
+          <button type="button" className="btn-close btn-sm" onClick={() => setError('')} />
+        </div>
+      )}
+      {successMsg && (
+        <div className="alert alert-success alert-dismissible fade show py-2 px-3 small rounded-3 border-0" role="alert">
+          <i className="bi bi-check-circle me-2" />
+          {successMsg}
+          <button type="button" className="btn-close btn-sm" onClick={() => setSuccessMsg('')} />
+        </div>
+      )}
+
+      {/* KPI Strip */}
+      <div className="row g-3 mb-4">
+        <div className="col-6 col-lg-3">
+          <div className="minimal-card p-3">
+            <div className="text-muted small fw-medium">Pending Approval</div>
+            <div className={`fs-3 fw-semibold mt-1 ${pendingLeavesCount > 0 ? 'text-warning' : 'text-dark'}`}>
+              {pendingLeavesCount}
+            </div>
+          </div>
+        </div>
+        <div className="col-6 col-lg-3">
+          <div className="minimal-card p-3">
+            <div className="text-muted small fw-medium">Approved Leaves</div>
+            <div className="fs-3 fw-semibold text-dark mt-1">{approvedLeavesCount}</div>
+          </div>
+        </div>
+        <div className="col-6 col-lg-3">
+          <div className="minimal-card p-3">
+            <div className="text-muted small fw-medium">Slots Needing Allotment</div>
+            <div className={`fs-3 fw-semibold mt-1 ${uncoveredSlotsCount > 0 ? 'text-danger' : 'text-dark'}`}>
+              {uncoveredSlotsCount}
+            </div>
+          </div>
+        </div>
+        {!canReview && (
+          <div className="col-6 col-lg-3">
+            <div className="minimal-card p-3">
+              <div className="text-muted small fw-medium">My Allotted Duties</div>
+              <div className="fs-3 fw-semibold text-dark mt-1">{incomingAllottedCount}</div>
+            </div>
+          </div>
+        )}
 // draft
