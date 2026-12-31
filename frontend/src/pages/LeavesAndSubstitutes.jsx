@@ -598,3 +598,43 @@ export default function LeavesAndSubstitutes() {
                                             <span className="text-muted small">Approve first</span>
                                           )}
                                         </td>
+                                      )}
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: INCOMING ALLOTTED SUBSTITUTION DUTIES (FACULTY) */}
+      {!canReview && activeTab === 'incoming' && (
+        <div className="minimal-card overflow-hidden">
+          <div className="px-4 py-3 border-bottom" style={{ borderColor: '#e2e8f0' }}>
+            <h6 className="fw-semibold mb-0">Substitution Duties Allotted to Me</h6>
+          </div>
+          {incomingSubs.length === 0 ? (
+            <div className="p-5 text-center text-muted small">
+              No substitution duties have been allotted to you.
+            </div>
+          ) : (
+            <div className="table-responsive">
+              <table className="table table-minimal mb-0">
+                <thead>
+                  <tr>
+                    <th>Date &amp; Period</th>
+                    <th>Covering For</th>
+                    <th>Batch &amp; Room</th>
+                    <th>Subject</th>
+                    <th>Allotted By</th>
+                    <th>Status</th>
+                    <th className="text-end">Acknowledgement</th>
