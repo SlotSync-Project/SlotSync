@@ -117,3 +117,44 @@ export default function HodDashboard() {
       <div className="row g-3 mb-4">
         <div className="col-6 col-md-3">
           <div className="minimal-card p-3">
+            <div className="text-muted small fw-medium">Active Faculty</div>
+            <div className="fs-3 fw-semibold text-dark mt-1">{facultyProgress.length}</div>
+          </div>
+        </div>
+        <div className="col-6 col-md-3">
+          <div className="minimal-card p-3">
+            <div className="text-muted small fw-medium">Pending Leave Requests</div>
+            <div className={`fs-3 fw-semibold mt-1 ${pendingLeaves.length > 0 ? 'text-warning' : 'text-dark'}`}>
+              {pendingLeaves.length}
+            </div>
+          </div>
+        </div>
+        <div className="col-6 col-md-3">
+          <div className="minimal-card p-3">
+            <div className="text-muted small fw-medium">Slots Needing Substitute</div>
+            <div className={`fs-3 fw-semibold mt-1 ${uncoveredSlots.length > 0 ? 'text-danger' : 'text-dark'}`}>
+              {uncoveredSlots.length}
+            </div>
+          </div>
+        </div>
+        <div className="col-6 col-md-3">
+          <div className="minimal-card p-3">
+            <div className="text-muted small fw-medium">Avg Syllabus Coverage</div>
+            <div className="fs-3 fw-semibold text-dark mt-1">{avgSyllabusPct}%</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="row g-4">
+        {/* Pending Leave Approvals Panel */}
+        <div className="col-12 col-xl-5">
+          <div className="minimal-card overflow-hidden h-100">
+            <div
+              className="px-4 py-3 border-bottom d-flex justify-content-between align-items-center"
+              style={{ borderColor: '#e2e8f0' }}
+            >
+              <h6 className="fw-semibold mb-0 text-dark">Pending Leave Approvals</h6>
+              <Link to="/leaves" className="small text-decoration-none fw-medium text-dark">
+                Allot Substitutes <i className="bi bi-arrow-right ms-1" />
+              </Link>
+            </div>
