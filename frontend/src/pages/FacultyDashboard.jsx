@@ -259,3 +259,83 @@ export default function FacultyDashboard() {
                             <span className="pill pill-info">Scheduled</span>
                           ) : (
                             <span className="pill pill-success">Free Period</span>
+                          )}
+                        </td>
+                        <td>
+                          {p.type === 'lecture' ? (
+                            <div>
+                              <div className="fw-medium text-dark small">{p.lec.subject_name}</div>
+                              <div className="text-muted" style={{ fontSize: '0.74rem' }}>
+                                {p.lec.subject_code} &middot; {p.lec.batch_name}
+                              </div>
+                            </div>
+                          ) : (
+                            <span className="text-muted small">Available for prep / substitution</span>
+                          )}
+                        </td>
+                        <td className="small text-secondary">
+                          {p.type === 'lecture' ? p.lec.classroom : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* Assigned Substitution Duties */}
+          <div className="minimal-card overflow-hidden">
+            <div
+              className="px-4 py-3 border-bottom d-flex justify-content-between align-items-center"
+              style={{ borderColor: '#e2e8f0' }}
+            >
+              <h6 className="fw-semibold text-dark mb-0">Assigned Substitution Duties</h6>
+              <Link to="/leaves" className="small text-decoration-none fw-medium text-dark">
+                View all <i className="bi bi-arrow-right ms-1" />
+              </Link>
+            </div>
+            {!workload?.assignedSubstitutions || workload.assignedSubstitutions.length === 0 ? (
+              <div className="p-4 text-center text-muted small">
+                No substitution duties currently assigned.
+              </div>
+            ) : (
+              <div className="table-responsive">
+                <table className="table table-minimal mb-0">
+                  <thead>
+                    <tr>
+                      <th>Date &amp; Period</th>
+                      <th>Subject &amp; Batch</th>
+                      <th>Covering For</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {workload.assignedSubstitutions.map((sub) => (
+                      <tr key={sub.id}>
+                        <td>
+                          <div className="fw-medium text-dark small">
+                            {sub.substitution_date} &middot; {sub.day_of_week}
+                          </div>
+                          <div className="text-muted" style={{ fontSize: '0.74rem' }}>
+                            {sub.slot_label} ({sub.start_time}–{sub.end_time})
+                          </div>
+                        </td>
+                        <td>
+                          <div className="fw-medium text-dark small">{sub.subject_name}</div>
+                          <div className="text-muted" style={{ fontSize: '0.74rem' }}>
+                            {sub.batch_name} &middot; {sub.classroom}
+                          </div>
+                        </td>
+                        <td className="small text-secondary">{sub.original_faculty_name}</td>
+                        <td>
+                          <span className={`pill ${sub.status === 'accepted' ? 'pill-success' : 'pill-info'}`}>
+                            {sub.status === 'accepted' ? 'Acknowledged' : 'Allotted'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+// draft
