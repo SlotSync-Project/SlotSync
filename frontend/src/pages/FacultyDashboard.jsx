@@ -338,4 +338,70 @@ export default function FacultyDashboard() {
                   </tbody>
                 </table>
               </div>
-// draft
+            )}
+          </div>
+        </div>
+
+        {/* Right: Syllabus Completion per Subject + Specializations */}
+        <div className="col-12 col-lg-5 d-flex flex-column gap-4">
+          <div className="minimal-card p-4">
+            <div className="d-flex justify-content-between align-items-center mb-3">
+              <h6 className="fw-semibold text-dark mb-0">Syllabus Completion per Subject</h6>
+              <Link to="/syllabus" className="small text-decoration-none fw-medium text-dark">
+                Tracker <i className="bi bi-arrow-right ms-1" />
+              </Link>
+            </div>
+
+            {assignments.length === 0 ? (
+              <div className="text-muted small">No subjects assigned yet.</div>
+            ) : (
+              <div className="d-flex flex-column gap-3">
+                {assignments.map((a) => (
+                  <div key={`${a.batch_id}-${a.subject_id}`} className="p-3 rounded-3 border bg-light">
+                    <div className="d-flex justify-content-between align-items-start mb-1">
+                      <div>
+                        <div className="fw-semibold text-dark small">
+                          {a.subject_code} &mdash; {a.subject_name}
+                        </div>
+                        <div className="text-muted" style={{ fontSize: '0.74rem' }}>
+                          {a.batch_name} &middot; {a.completed_topics}/{a.total_topics} topics covered
+                        </div>
+                      </div>
+                      <span className="fw-semibold small text-dark">{a.completion_percent}%</span>
+                    </div>
+                    <div className="progress mt-2" style={{ height: '6px', backgroundColor: '#e2e8f0' }}>
+                      <div
+                        className="progress-bar"
+                        style={{ width: `${a.completion_percent}%`, backgroundColor: '#0f172a' }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="minimal-card p-4">
+            <div className="d-flex justify-content-between align-items-center mb-2">
+              <h6 className="fw-semibold text-dark mb-0">Subject Domains</h6>
+              <Link to="/profile" className="small text-muted text-decoration-none">
+                Edit
+              </Link>
+            </div>
+            <div className="d-flex flex-wrap gap-2 mt-2">
+              {user?.subject_domains && user.subject_domains.length > 0 ? (
+                user.subject_domains.map((dom) => (
+                  <span key={dom} className="pill pill-neutral">
+                    {dom}
+                  </span>
+                ))
+              ) : (
+                <span className="text-muted small">No domains added.</span>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
