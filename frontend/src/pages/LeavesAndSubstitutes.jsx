@@ -486,3 +486,115 @@ export default function LeavesAndSubstitutes() {
                                 : `${lv.start_date} – ${lv.end_date}`}
                             </span>
                             {canReview && (
+                              <span className="pill pill-neutral">
+                                {lv.faculty_name} ({lv.faculty_code})
+                              </span>
+                            )}
+                            {getLeaveStatusPill(lv.status)}
+                          </div>
+                          <div className="text-muted small mt-1">{lv.reason}</div>
+                          {lv.reviewed_by_name && (
+                            <div className="text-muted" style={{ fontSize: '0.74rem' }}>
+                              Reviewed by {lv.reviewed_by_name}
+                              {lv.review_notes ? ` · Note: ${lv.review_notes}` : ''}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="d-flex gap-2 flex-wrap">
+                          {isHod && lv.status === 'pending' && (
+                            <>
+                              <button
+                                className="btn btn-sm btn-ink"
+                                onClick={() => handleReviewLeave(lv.id, 'approved')}
+                              >
+                                Accept Leave
+                              </button>
+                              <button
+                                className="btn btn-sm btn-subtle text-danger"
+                                onClick={() => handleReviewLeave(lv.id, 'rejected')}
+                              >
+                                Reject
+                              </button>
+                            </>
+                          )}
+                          {(lv.status === 'pending' || isApproved) && (
+                            <button
+                              className="btn btn-sm btn-subtle text-muted"
+                              onClick={() => handleCancelLeave(lv.id)}
+                            >
+                              Cancel
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {(lv.status === 'pending' || isApproved) && (
+                        <div>
+                          {lv.disruptedSlots.length === 0 ? (
+                            <div className="p-3 px-4 text-muted small">
+                              No scheduled lectures fall within this date range.
+                            </div>
+                          ) : (
+                            <div className="table-responsive">
+                              <table className="table table-minimal mb-0">
+                                <thead>
+                                  <tr>
+                                    <th>Date &amp; Period</th>
+                                    <th>Batch &amp; Room</th>
+                                    <th>Subject</th>
+                                    <th>Allotted Substitute</th>
+                                    {isHod && <th className="text-end">Action</th>}
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {lv.disruptedSlots.map((slot) => (
+                                    <tr key={slot.id}>
+                                      <td>
+                                        <div className="fw-medium text-dark small">
+                                          {slot.substitution_date} &middot; {slot.day_of_week}
+                                        </div>
+                                        <div className="text-muted" style={{ fontSize: '0.75rem' }}>
+                                          {slot.slot_label} ({slot.start_time}–{slot.end_time})
+                                        </div>
+                                      </td>
+                                      <td>
+                                        <div className="fw-medium small">{slot.batch_name}</div>
+                                        <div className="text-muted" style={{ fontSize: '0.75rem' }}>
+                                          {slot.classroom}
+                                        </div>
+                                      </td>
+                                      <td>
+                                        <div className="small fw-medium text-dark">
+                                          {slot.subject_code} &mdash; {slot.subject_name}
+                                        </div>
+                                        <span className="pill pill-neutral mt-1">
+                                          {slot.subject_domain}
+                                        </span>
+                                      </td>
+                                      <td>
+                                        {getSubStatusPill(slot.status)}
+                                        {slot.substitute_name && (
+                                          <div className="small text-dark mt-1">
+                                            {slot.substitute_name}
+                                          </div>
+                                        )}
+                                      </td>
+                                      {isHod && (
+                                        <td className="text-end">
+                                          {isApproved ? (
+                                            <button
+                                              className={`btn btn-sm ${
+                                                slot.substitute_faculty_id ? 'btn-subtle' : 'btn-ink'
+                                              }`}
+                                              onClick={() => openRecommendations(slot.id)}
+                                              disabled={loadingRecs}
+                                            >
+                                              {slot.substitute_faculty_id
+                                                ? 'Reassign'
+                                                : 'Allot Substitute'}
+                                            </button>
+                                          ) : (
+                                            <span className="text-muted small">Approve first</span>
+                                          )}
+                                        </td>
