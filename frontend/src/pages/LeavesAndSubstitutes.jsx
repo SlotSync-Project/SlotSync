@@ -827,4 +827,11 @@ export default function LeavesAndSubstitutes() {
                 >
                   Close
                 </button>
-// draft
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
