@@ -137,4 +137,65 @@ export default function FacultyDashboard() {
               <div className="text-muted small mt-1">
                 {user?.designation || 'Faculty Member'} &middot; {user?.department}
               </div>
-// draft
+            </div>
+          </div>
+
+          <div className="d-flex gap-2 flex-wrap">
+            <Link to="/syllabus" className="btn btn-sm btn-ink px-3 py-2">
+              <i className="bi bi-journal-check me-1" />
+              Log Lecture &amp; Syllabus
+            </Link>
+            <Link to="/leaves" className="btn btn-sm btn-subtle px-3 py-2">
+              <i className="bi bi-arrow-left-right me-1" />
+              Leaves &amp; Duties
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* 4-KPI Workload Summary */}
+      <div className="row g-3 mb-4">
+        <div className="col-6 col-md-3">
+          <div className="minimal-card p-3">
+            <div className="text-muted small fw-medium">Weekly Scheduled</div>
+            <div className="fs-3 fw-semibold text-dark mt-1">
+              {workload ? `${workload.totalWeeklyHours}h` : '—'}
+            </div>
+            <div className="text-muted" style={{ fontSize: '0.73rem' }}>
+              Daily cap: {workload?.dailyCap ?? 4}h/day
+            </div>
+          </div>
+        </div>
+        <div className="col-6 col-md-3">
+          <div className="minimal-card p-3">
+            <div className="text-muted small fw-medium">Lectures Conducted</div>
+            <div className="fs-3 fw-semibold text-dark mt-1">
+              {workload?.totalConducted ?? 0}
+            </div>
+            <div className="text-muted" style={{ fontSize: '0.73rem' }}>
+              Logged in tracker
+            </div>
+          </div>
+        </div>
+        <div className="col-6 col-md-3">
+          <div className="minimal-card p-3">
+            <div className="text-muted small fw-medium">Assigned Substitutions</div>
+            <div className="fs-3 fw-semibold text-dark mt-1">
+              {workload?.assignedSubstitutions?.length ?? 0}
+            </div>
+            <div className="text-muted" style={{ fontSize: '0.73rem' }}>
+              Allotted duties
+            </div>
+          </div>
+        </div>
+        <div className="col-6 col-md-3">
+          <div className="minimal-card p-3">
+            <div className="text-muted small fw-medium">Syllabus Coverage</div>
+            <div className="fs-3 fw-semibold text-dark mt-1">{overallSyllabusPct}%</div>
+            <div className="text-muted" style={{ fontSize: '0.73rem' }}>
+              Across {assignments.length} subject(s)
+            </div>
+          </div>
+        </div>
+      </div>
+
