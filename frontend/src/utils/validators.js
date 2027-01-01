@@ -162,3 +162,20 @@ export function validateLectureLogForm({ batch_id, subject_id, lecture_date, rem
   if (remarks && remarks.length > 500) {
     errors.remarks = 'Remarks cannot exceed 500 characters';
   }
+  return errors;
+}
+
+export function validateTopicForm({ unit_number, unit_title, topic_title }) {
+  const errors = {};
+  const unit = parseInt(unit_number, 10);
+  if (Number.isNaN(unit) || unit < 1 || unit > 12) {
+    errors.unit_number = 'Unit number must be 1–12';
+  }
+  if (!unit_title || unit_title.trim().length < 2) {
+    errors.unit_title = 'Unit title must be at least 2 characters';
+  }
+  if (!topic_title || topic_title.trim().length < 3) {
+    errors.topic_title = 'Topic title must be at least 3 characters';
+  }
+  return errors;
+}
