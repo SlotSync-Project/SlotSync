@@ -726,3 +726,89 @@ export default function Scheduling() {
                       </tr>
                     ))}
                   </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: SUBJECTS & DOMAINS */}
+      {isAdmin && activeTab === 'subjects' && (
+        <div className="row g-4">
+          <div className="col-12 col-lg-4">
+            <div className="minimal-card p-4">
+              <h6 className="fw-semibold mb-1">Add Subject</h6>
+              <p className="text-muted small mb-3">
+                Subject domains link to faculty profiles for substitute matching.
+              </p>
+              <form onSubmit={handleCreateSubject}>
+                <div className="row g-2 mb-3">
+                  <div className="col-5">
+                    <label className="form-label small fw-medium text-secondary">Code *</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      placeholder="CS505"
+                      value={newSubject.code}
+                      onChange={(e) => setNewSubject({ ...newSubject, code: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="col-7">
+                    <label className="form-label small fw-medium text-secondary">Weekly Hours</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="10"
+                      className="form-control"
+                      value={newSubject.weekly_hours}
+                      onChange={(e) => setNewSubject({ ...newSubject, weekly_hours: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <div className="mb-3">
+                  <label className="form-label small fw-medium text-secondary">Subject Name *</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder="e.g. Computer Networks"
+                    value={newSubject.name}
+                    onChange={(e) => setNewSubject({ ...newSubject, name: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="mb-3">
+                  <label className="form-label small fw-medium text-secondary">Domain Tag *</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder="e.g. Computer Networks"
+                    value={newSubject.domain}
+                    onChange={(e) => setNewSubject({ ...newSubject, domain: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="row g-2 mb-3">
+                  <div className="col-8">
+                    <label className="form-label small fw-medium text-secondary">Department *</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      value={newSubject.department}
+                      onChange={(e) => setNewSubject({ ...newSubject, department: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="col-4">
+                    <label className="form-label small fw-medium text-secondary">Sem</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="12"
+                      className="form-control"
+                      value={newSubject.semester}
+                      onChange={(e) => setNewSubject({ ...newSubject, semester: e.target.value })}
+                    />
+                  </div>
+                </div>
