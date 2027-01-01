@@ -37,3 +37,62 @@ export function validateRegistrationForm({
     errors.password = 'Password needs 6+ characters with at least 1 letter and 1 number';
   }
   const finalDept = department === 'OTHER' ? String(customDept || '').trim() : department;
+  if (!finalDept || finalDept.length < 2) {
+    errors.department = 'Please select or enter a department';
+  }
+  if (role === 'faculty' && !String(facultyId || '').trim()) {
+    errors.facultyId = 'Faculty ID is required for faculty accounts';
+  } else if (facultyId && !FACULTY_CODE_REGEX.test(facultyId.trim())) {
+    errors.facultyId = 'Use 3–30 alphanumeric characters or hyphens (e.g. CSE-FAC-001)';
+  }
+  if (phone && phone.trim()) {
+    const digits = phone.replace(/\D/g, '');
+    if (!PHONE_REGEX.test(phone.trim()) || digits.length < 10 || digits.length > 13) {
+      errors.phone = 'Enter a valid 10–13 digit phone number';
+    }
+  }
+  return errors;
+}
+
+export function validateProfileForm({ name, phone, currentPassword, newPassword, confirmPassword }) {
+  const errors = {};
+  if (!name || name.trim().length < 2) {
+    errors.name = 'Name must be at least 2 characters';
+  }
+  if (phone && phone.trim()) {
+    const digits = phone.replace(/\D/g, '');
+    if (!PHONE_REGEX.test(phone.trim()) || digits.length < 10 || digits.length > 13) {
+      errors.phone = 'Enter a valid 10–13 digit phone number';
+    }
+  }
+  if (newPassword) {
+    if (!currentPassword) {
+      errors.currentPassword = 'Enter your current password';
+    }
+    if (!PASSWORD_REGEX.test(newPassword)) {
+      errors.newPassword = 'New password needs 6+ chars with letters and numbers';
+    }
+    if (newPassword !== confirmPassword) {
+      errors.confirmPassword = 'Passwords do not match';
+    }
+  }
+  return errors;
+}
+
+export function validateBatchForm({ name, classroom, department, semester, student_count }) {
+  const errors = {};
+  if (!BATCH_NAME_REGEX.test(String(name || '').trim())) {
+    errors.name = 'Batch code must be 2–25 alphanumeric/hyphen chars (e.g. CSE-3A)';
+  }
+  if (!classroom || classroom.trim().length < 3) {
+    errors.classroom = 'Permanent classroom must be at least 3 characters';
+  }
+  if (!department || department.trim().length < 2) {
+    errors.department = 'Department is required';
+  }
+  const sem = parseInt(semester, 10);
+  if (Number.isNaN(sem) || sem < 1 || sem > 12) {
+    errors.semester = 'Semester must be 1–12';
+  }
+  const count = parseInt(student_count, 10);
+  if (Number.isNaN(count) || count < 1 || count > 300) {
