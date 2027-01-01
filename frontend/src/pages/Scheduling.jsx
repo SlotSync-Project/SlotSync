@@ -49,4 +49,125 @@ export default function Scheduling() {
   });
 
   const [newSubject, setNewSubject] = useState({
+    code: '',
+    name: '',
+    department: 'Computer Science & Engineering',
+    semester: '5',
+    domain: '',
+    weekly_hours: '4',
+  });
+
+  const fetchData = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError('');
+      const [metaRes, schedRes] = await Promise.all([
+        api.get('/schedules/metadata'),
+        api.get('/schedules'),
+      ]);
+
+      if (metaRes.data.success) {
+        const meta = metaRes.data.data;
+        setMetadata(meta);
+        if (!selectedBatchId && meta.batches.length > 0) {
+          setSelectedBatchId(String(meta.batches[0].id));
+        }
+        if (!selectedFacultyId && meta.faculty.length > 0) {
+          setSelectedFacultyId(String(meta.faculty[0].id));
+        }
+      }
+      if (schedRes.data.success) {
+        setSchedules(schedRes.data.data);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to load scheduling data');
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedBatchId, selectedFacultyId]);
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  useEffect(() => {
+    async function loadAvailability() {
+      if (!isAdmin || !showAssignModal || !assignForm.day_of_week || !assignForm.time_slot_id) {
+        return;
+      }
+      try {
+        setCheckingAvail(true);
+        const res = await api.get('/schedules/availability', {
+          params: {
+            day_of_week: assignForm.day_of_week,
+            time_slot_id: assignForm.time_slot_id,
+          },
+        });
+        if (res.data.success) {
+          setAvailabilityList(res.data.data);
+        }
+      } catch (err) {
+        console.warn('Availability check failed:', err.message);
+      } finally {
+        setCheckingAvail(false);
+      }
+    }
+    loadAvailability();
+  }, [isAdmin, showAssignModal, assignForm.day_of_week, assignForm.time_slot_id]);
+
+  const openAssignModal = (day = 'Monday', slotId = '') => {
+    const defaultBatch =
+      viewMode === 'batch' && selectedBatchId
+        ? selectedBatchId
+        : metadata.batches[0]?.id
+        ? String(metadata.batches[0].id)
+        : '';
+    const defaultSlot = slotId
+      ? String(slotId)
+      : metadata.timeSlots[0]?.id
+      ? String(metadata.timeSlots[0].id)
+      : '';
+    const defaultSubject = metadata.subjects[0]?.id ? String(metadata.subjects[0].id) : '';
+    const defaultFaculty =
+      viewMode === 'faculty' && selectedFacultyId
+        ? selectedFacultyId
+        : metadata.faculty[0]?.id
+        ? String(metadata.faculty[0].id)
+        : '';
+
+    setAssignForm({
+      batch_id: defaultBatch,
+      subject_id: defaultSubject,
+      faculty_id: defaultFaculty,
+      day_of_week: day,
+      time_slot_id: defaultSlot,
+    });
+    setError('');
+    setShowAssignModal(true);
+  };
+
+  const handleAssignSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      setSubmittingAssign(true);
+      setError('');
+      setSuccessMsg('');
+      const res = await api.post('/schedules', {
+        batch_id: parseInt(assignForm.batch_id, 10),
+        subject_id: parseInt(assignForm.subject_id, 10),
+        faculty_id: parseInt(assignForm.faculty_id, 10),
+        day_of_week: assignForm.day_of_week,
+        time_slot_id: parseInt(assignForm.time_slot_id, 10),
+      });
+
+      if (res.data.success) {
+        setSuccessMsg(res.data.message);
+        setShowAssignModal(false);
+        fetchData();
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to schedule lecture');
+    } finally {
+      setSubmittingAssign(false);
+    }
 // draft
