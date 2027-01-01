@@ -36,3 +36,56 @@ export default function SyllabusTracker() {
     unit_number: '1',
     unit_title: '',
     topic_title: '',
+  });
+  const [topicErrors, setTopicErrors] = useState({});
+
+  const loadInitial = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError('');
+      const [assignRes, logsRes, metaRes] = await Promise.all([
+        api.get('/syllabus/assignments'),
+        api.get('/syllabus/logs'),
+        api.get('/schedules/metadata'),
+      ]);
+
+      if (assignRes.data.success) {
+        const list = assignRes.data.data || [];
+        setAssignments(list);
+        if (list.length > 0 && !selectedPair) {
+          setSelectedPair({ batch_id: list[0].batch_id, subject_id: list[0].subject_id });
+        }
+      }
+      if (logsRes.data.success) {
+        setLogs(logsRes.data.data || []);
+      }
+      if (metaRes.data.success) {
+        setTimeSlots(metaRes.data.data.timeSlots || []);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to load syllabus data');
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedPair]);
+
+  useEffect(() => {
+    loadInitial();
+  }, []);
+
+  const loadChecklist = useCallback(async (pair) => {
+    if (!pair) return;
+    try {
+      setLoadingChecklist(true);
+      const res = await api.get('/syllabus/checklist', {
+        params: { batch_id: pair.batch_id, subject_id: pair.subject_id },
+      });
+      if (res.data.success) {
+        setChecklist(res.data.data);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to load syllabus checklist');
+    } finally {
+      setLoadingChecklist(false);
+    }
+  }, []);
