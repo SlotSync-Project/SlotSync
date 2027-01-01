@@ -258,3 +258,97 @@ export default function Scheduling() {
     try {
       setError('');
       setSuccessMsg('');
+      const res = await api.post('/schedules/subjects', newSubject);
+      if (res.data.success) {
+        setSuccessMsg(res.data.message);
+        setNewSubject({
+          code: '',
+          name: '',
+          department: 'Computer Science & Engineering',
+          semester: '5',
+          domain: '',
+          weekly_hours: '4',
+        });
+        fetchData();
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to create subject');
+    }
+  };
+
+  const handleDeleteSubject = async (id) => {
+    if (!window.confirm('Delete this subject?')) return;
+    try {
+      setError('');
+      setSuccessMsg('');
+      const res = await api.delete(`/schedules/subjects/${id}`);
+      if (res.data.success) {
+        setSuccessMsg(res.data.message);
+        fetchData();
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to delete subject');
+    }
+  };
+
+  const filteredSchedules = schedules.filter((sc) => {
+    if (viewMode === 'my_schedule') return sc.faculty_id === user?.id;
+    if (viewMode === 'batch') return String(sc.batch_id) === String(selectedBatchId);
+    if (viewMode === 'faculty') return String(sc.faculty_id) === String(selectedFacultyId);
+    return true;
+  });
+
+  const activeBatch = metadata.batches.find((b) => String(b.id) === String(selectedBatchId));
+  const activeFaculty = metadata.faculty.find((f) => String(f.id) === String(selectedFacultyId));
+
+  const activeFacDept =
+    viewMode === 'my_schedule' ? user?.department : activeFaculty?.department;
+  const activeCapObj =
+    metadata.departmentSettings.find((d) => d.department === activeFacDept) ||
+    metadata.departmentSettings.find((d) => d.department === 'DEFAULT');
+  const activeDailyCap = activeCapObj ? activeCapObj.max_daily_hours : 4;
+
+  const getDailyHours = (day) =>
+    filteredSchedules
+      .filter((s) => s.day_of_week === day)
+      .reduce((sum, s) => sum + (s.duration_hours || 1), 0);
+
+  const getCellEntry = (day, slotId) =>
+    filteredSchedules.find(
+      (s) => s.day_of_week === day && Number(s.time_slot_id) === Number(slotId)
+    );
+
+  return (
+    <div className="container-fluid px-4 py-4">
+      {/* Header */}
+      <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 gap-3">
+        <div>
+          <h4 className="fw-semibold mb-1 text-dark">
+            {isAdmin ? 'Batch Scheduling & Clash Prevention' : 'Weekly Timetable'}
+          </h4>
+          <p className="text-muted small mb-0">
+            Dedicated batch classrooms, double-booking guards, and daily teaching hour limits
+          </p>
+        </div>
+
+        {isAdmin && (
+          <button
+            className="btn btn-sm btn-ink px-3 py-2"
+            onClick={() => openAssignModal()}
+            disabled={metadata.batches.length === 0 || metadata.subjects.length === 0}
+          >
+            <i className="bi bi-plus-lg me-1" />
+            Assign Lecture
+          </button>
+        )}
+      </div>
+
+      {/* Alerts */}
+      {error && (
+        <div className="alert alert-danger alert-dismissible fade show py-2 px-3 small rounded-3 border-0" role="alert">
+          <i className="bi bi-exclamation-triangle me-2" />
+          {error}
+          <button type="button" className="btn-close btn-sm" onClick={() => setError('')} />
+        </div>
+      )}
+      {successMsg && (
