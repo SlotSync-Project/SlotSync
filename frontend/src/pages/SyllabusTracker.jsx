@@ -141,3 +141,61 @@ export default function SyllabusTracker() {
       lecture_date: logForm.lecture_date,
       remarks: logForm.remarks,
     });
+    setLogErrors(errs);
+    if (Object.keys(errs).length > 0) return;
+
+    try {
+      setSubmittingLog(true);
+      const res = await api.post('/syllabus/logs', {
+        batch_id: selectedPair.batch_id,
+        subject_id: selectedPair.subject_id,
+        lecture_date: logForm.lecture_date,
+        time_slot_id: logForm.time_slot_id ? parseInt(logForm.time_slot_id, 10) : null,
+        is_substitution: logForm.is_substitution,
+        remarks: logForm.remarks.trim(),
+        covered_topic_ids: logForm.covered_topic_ids,
+      });
+
+      if (res.data.success) {
+        setSuccessMsg(res.data.message);
+        setLogForm((prev) => ({ ...prev, remarks: '', covered_topic_ids: [] }));
+        loadChecklist(selectedPair);
+        const [assignRes, logsRes] = await Promise.all([
+          api.get('/syllabus/assignments'),
+          api.get('/syllabus/logs'),
+        ]);
+        if (assignRes.data.success) setAssignments(assignRes.data.data || []);
+        if (logsRes.data.success) setLogs(logsRes.data.data || []);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to log lecture');
+    } finally {
+      setSubmittingLog(false);
+    }
+  };
+
+  const handleAddTopic = async (e) => {
+    e.preventDefault();
+    if (!selectedPair) return;
+    const errs = validateTopicForm(topicForm);
+    setTopicErrors(errs);
+    if (Object.keys(errs).length > 0) return;
+
+    try {
+      setError('');
+      const res = await api.post('/syllabus/topics', {
+        subject_id: selectedPair.subject_id,
+        unit_number: parseInt(topicForm.unit_number, 10),
+        unit_title: topicForm.unit_title.trim(),
+        topic_title: topicForm.topic_title.trim(),
+      });
+      if (res.data.success) {
+        setSuccessMsg('Syllabus topic added');
+        setTopicForm({ unit_number: topicForm.unit_number, unit_title: '', topic_title: '' });
+        setShowAddTopic(false);
+        loadChecklist(selectedPair);
+        const assignRes = await api.get('/syllabus/assignments');
+        if (assignRes.data.success) setAssignments(assignRes.data.data || []);
+      }
+    } catch (err) {
+// draft
