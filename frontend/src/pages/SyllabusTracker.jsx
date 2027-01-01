@@ -89,3 +89,55 @@ export default function SyllabusTracker() {
       setLoadingChecklist(false);
     }
   }, []);
+
+  useEffect(() => {
+    if (selectedPair) {
+      loadChecklist(selectedPair);
+      setLogForm((prev) => ({ ...prev, covered_topic_ids: [] }));
+    }
+  }, [selectedPair, loadChecklist]);
+
+  const handleToggleTopic = async (topicId, nextCompleted) => {
+    if (!selectedPair) return;
+    try {
+      setError('');
+      const res = await api.post('/syllabus/toggle-topic', {
+        batch_id: selectedPair.batch_id,
+        syllabus_topic_id: topicId,
+        completed: nextCompleted,
+      });
+      if (res.data.success) {
+        loadChecklist(selectedPair);
+        // Refresh assignment percentages
+        const assignRes = await api.get('/syllabus/assignments');
+        if (assignRes.data.success) setAssignments(assignRes.data.data || []);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to update topic status');
+    }
+  };
+
+  const toggleTopicInLogForm = (topicId) => {
+    setLogForm((prev) => {
+      const exists = prev.covered_topic_ids.includes(topicId);
+      return {
+        ...prev,
+        covered_topic_ids: exists
+          ? prev.covered_topic_ids.filter((id) => id !== topicId)
+          : [...prev.covered_topic_ids, topicId],
+      };
+    });
+  };
+
+  const handleCreateLog = async (e) => {
+    e.preventDefault();
+    if (!selectedPair) return;
+    setError('');
+    setSuccessMsg('');
+
+    const errs = validateLectureLogForm({
+      batch_id: selectedPair.batch_id,
+      subject_id: selectedPair.subject_id,
+      lecture_date: logForm.lecture_date,
+      remarks: logForm.remarks,
+    });
