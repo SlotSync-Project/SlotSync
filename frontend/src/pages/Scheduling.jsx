@@ -902,3 +902,99 @@ export default function Scheduling() {
 
                     <div className="col-md-6">
                       <label className="form-label small fw-medium text-secondary">Subject *</label>
+                      <select
+                        className="form-select"
+                        value={assignForm.subject_id}
+                        onChange={(e) => setAssignForm({ ...assignForm, subject_id: e.target.value })}
+                        required
+                      >
+                        {metadata.subjects.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.code} — {s.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="row g-3 mb-3">
+                    <div className="col-md-6">
+                      <label className="form-label small fw-medium text-secondary">Day *</label>
+                      <select
+                        className="form-select"
+                        value={assignForm.day_of_week}
+                        onChange={(e) => setAssignForm({ ...assignForm, day_of_week: e.target.value })}
+                        required
+                      >
+                        {metadata.daysOfWeek.map((d) => (
+                          <option key={d} value={d}>
+                            {d}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="col-md-6">
+                      <label className="form-label small fw-medium text-secondary">Time Slot *</label>
+                      <select
+                        className="form-select"
+                        value={assignForm.time_slot_id}
+                        onChange={(e) =>
+                          setAssignForm({ ...assignForm, time_slot_id: e.target.value })
+                        }
+                        required
+                      >
+                        {metadata.timeSlots.map((ts) => (
+                          <option key={ts.id} value={ts.id}>
+                            {ts.label} ({ts.start_time} – {ts.end_time})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="form-label small fw-medium text-secondary d-flex justify-content-between">
+                      <span>Faculty Member *</span>
+                      {checkingAvail && <span className="text-muted small">Checking availability...</span>}
+                    </label>
+
+                    <select
+                      className="form-select mb-2"
+                      value={assignForm.faculty_id}
+                      onChange={(e) => setAssignForm({ ...assignForm, faculty_id: e.target.value })}
+                      required
+                    >
+                      {(availabilityList.length > 0 ? availabilityList : metadata.faculty).map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.name} —{' '}
+                          {f.statusReason
+                            ? `${f.statusReason} (${f.currentDailyHours}/${f.maxDailyHours}h)`
+                            : f.department}
+                        </option>
+                      ))}
+                    </select>
+
+                    {availabilityList.length > 0 && (
+                      <div className="p-2 bg-light rounded-3 border" style={{ maxHeight: '150px', overflowY: 'auto' }}>
+                        <div className="d-flex flex-column gap-1">
+                          {availabilityList.map((f) => (
+                            <div
+                              key={f.id}
+                              className={`d-flex justify-content-between align-items-center px-2 py-1 rounded small ${
+                                String(assignForm.faculty_id) === String(f.id) ? 'bg-white border' : ''
+                              }`}
+                              style={{ cursor: 'pointer' }}
+                              onClick={() => setAssignForm({ ...assignForm, faculty_id: String(f.id) })}
+                            >
+                              <span className="fw-medium text-dark">{f.name}</span>
+                              <span className={`pill ${f.available ? 'pill-success' : 'pill-danger'}`}>
+                                {f.available
+                                  ? `Available (${f.currentDailyHours}/${f.maxDailyHours}h)`
+                                  : f.statusReason}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
