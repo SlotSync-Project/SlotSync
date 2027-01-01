@@ -621,3 +621,108 @@ export default function Scheduling() {
           <div className="col-12 col-lg-4">
             <div className="minimal-card p-4">
               <h6 className="fw-semibold mb-1">Add Batch &amp; Classroom</h6>
+              <p className="text-muted small mb-3">
+                Each batch maps permanently to one dedicated classroom.
+              </p>
+              <form onSubmit={handleCreateBatch}>
+                <div className="mb-3">
+                  <label className="form-label small fw-medium text-secondary">Batch Name *</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder="e.g. CSE-3C"
+                    value={newBatch.name}
+                    onChange={(e) => setNewBatch({ ...newBatch, name: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="mb-3">
+                  <label className="form-label small fw-medium text-secondary">Permanent Classroom *</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder="e.g. LH-303 (Academic Block A)"
+                    value={newBatch.classroom}
+                    onChange={(e) => setNewBatch({ ...newBatch, classroom: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="mb-3">
+                  <label className="form-label small fw-medium text-secondary">Department *</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    value={newBatch.department}
+                    onChange={(e) => setNewBatch({ ...newBatch, department: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="row g-2 mb-3">
+                  <div className="col-6">
+                    <label className="form-label small fw-medium text-secondary">Semester</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="12"
+                      className="form-control"
+                      value={newBatch.semester}
+                      onChange={(e) => setNewBatch({ ...newBatch, semester: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="col-6">
+                    <label className="form-label small fw-medium text-secondary">Strength</label>
+                    <input
+                      type="number"
+                      min="1"
+                      className="form-control"
+                      value={newBatch.student_count}
+                      onChange={(e) => setNewBatch({ ...newBatch, student_count: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <button type="submit" className="btn btn-ink w-100 py-2">
+                  Create Batch
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <div className="col-12 col-lg-8">
+            <div className="minimal-card overflow-hidden">
+              <div className="px-4 py-3 border-bottom" style={{ borderColor: '#e2e8f0' }}>
+                <h6 className="fw-semibold mb-0">Batches &amp; Allocated Classrooms</h6>
+              </div>
+              <div className="table-responsive">
+                <table className="table table-minimal mb-0">
+                  <thead>
+                    <tr>
+                      <th>Batch</th>
+                      <th>Classroom</th>
+                      <th>Department</th>
+                      <th>Semester</th>
+                      <th>Strength</th>
+                      <th className="text-end">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {metadata.batches.map((b) => (
+                      <tr key={b.id}>
+                        <td className="fw-semibold text-dark small">{b.name}</td>
+                        <td>
+                          <span className="pill pill-neutral">{b.classroom}</span>
+                        </td>
+                        <td className="small text-secondary">{b.department}</td>
+                        <td className="small">Sem {b.semester}</td>
+                        <td className="small">{b.student_count}</td>
+                        <td className="text-end">
+                          <button
+                            className="btn btn-sm btn-subtle text-danger px-2 py-1"
+                            onClick={() => handleDeleteBatch(b.id, b.name)}
+                          >
+                            <i className="bi bi-trash" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
