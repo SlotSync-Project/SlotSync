@@ -606,3 +606,43 @@ export default function SyllabusTracker() {
                       <th>Remarks</th>
                     </tr>
                   </thead>
+                  <tbody>
+                    {logs.map((lg) => (
+                      <tr key={lg.id}>
+                        <td className="text-nowrap">
+                          <div className="fw-medium text-dark small">{lg.lecture_date}</div>
+                          {lg.slot_label && (
+                            <div className="text-muted" style={{ fontSize: '0.73rem' }}>
+                              {lg.slot_label}
+                            </div>
+                          )}
+                        </td>
+                        {canManageTopics && (
+                          <td className="small text-dark fw-medium">{lg.faculty_name}</td>
+                        )}
+                        <td>
+                          <div className="fw-medium text-dark small">
+                            {lg.subject_code} &mdash; {lg.subject_name}
+                          </div>
+                          <div className="text-muted" style={{ fontSize: '0.74rem' }}>
+                            {lg.batch_name} &middot; {lg.classroom}
+                          </div>
+                        </td>
+                        <td>
+                          <span className={`pill ${lg.is_substitution ? 'pill-info' : 'pill-neutral'}`}>
+                            {lg.is_substitution ? 'Substitution' : 'Regular'}
+                          </span>
+                        </td>
+                        <td>
+                          {Array.isArray(lg.covered_topics) && lg.covered_topics.length > 0 ? (
+                            <div className="d-flex flex-wrap gap-1">
+                              {lg.covered_topics.map((t) => (
+                                <span key={t.id} className="pill pill-success">
+                                  U{t.unit_number}: {t.topic_title}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-muted small">—</span>
+                          )}
+                        </td>
