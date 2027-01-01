@@ -198,4 +198,76 @@ export default function SyllabusTracker() {
         if (assignRes.data.success) setAssignments(assignRes.data.data || []);
       }
     } catch (err) {
+      setError(err.response?.data?.message || 'Failed to add topic');
+    }
+  };
+
+  const handleDeleteTopic = async (topicId) => {
+    if (!window.confirm('Delete this syllabus topic?')) return;
+    try {
+      const res = await api.delete(`/syllabus/topics/${topicId}`);
+      if (res.data.success) {
+        loadChecklist(selectedPair);
+        const assignRes = await api.get('/syllabus/assignments');
+        if (assignRes.data.success) setAssignments(assignRes.data.data || []);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to delete topic');
+    }
+  };
+
+  const activeAssignment = assignments.find(
+    (a) =>
+      selectedPair &&
+      a.batch_id === selectedPair.batch_id &&
+      a.subject_id === selectedPair.subject_id
+  );
+
+  const pendingTopics = (checklist?.units || [])
+    .flatMap((u) => u.topics.map((t) => ({ ...t, unit_number: u.unit_number })))
+    .filter((t) => !t.completed);
+
+  return (
+    <div className="container-fluid px-4 py-4">
+      <div className="mb-4">
+        <h4 className="fw-semibold mb-1 text-dark">
+          {canManageTopics ? 'Faculty Progress & Syllabus Tracker' : 'Daily Lecture Logging & Syllabus Tracker'}
+        </h4>
+        <p className="text-muted small mb-0">
+          Track unit-wise syllabus completion per batch and record daily conducted lectures
+        </p>
+      </div>
+
+      {error && (
+        <div className="alert alert-danger alert-dismissible fade show py-2 px-3 small rounded-3 border-0">
+          <i className="bi bi-exclamation-circle me-2" />
+          {error}
+          <button type="button" className="btn-close btn-sm" onClick={() => setError('')} />
+        </div>
+      )}
+      {successMsg && (
+        <div className="alert alert-success alert-dismissible fade show py-2 px-3 small rounded-3 border-0">
+          <i className="bi bi-check-circle me-2" />
+          {successMsg}
+          <button type="button" className="btn-close btn-sm" onClick={() => setSuccessMsg('')} />
+        </div>
+      )}
+
+      {loading ? (
+        <div className="minimal-card p-5 text-center text-muted small">Loading subjects...</div>
+      ) : assignments.length === 0 ? (
+        <div className="minimal-card p-5 text-center text-muted small">
+          No batch-subject assignments found yet.
+        </div>
+      ) : (
+        <>
+          {/* Assignment Cards Selector */}
+          <div className="row g-3 mb-4">
+            {assignments.map((a) => {
+              const isSelected =
+                selectedPair &&
+                selectedPair.batch_id === a.batch_id &&
+                selectedPair.subject_id === a.subject_id;
+              return (
+                <div key={`${a.batch_id}-${a.subject_id}`} className="col-12 col-sm-6 col-lg-4 col-xl-3">
 // draft
