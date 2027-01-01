@@ -386,3 +386,131 @@ export default function SyllabusTracker() {
                       </div>
                     </div>
                   </form>
+                )}
+
+                {loadingChecklist ? (
+                  <div className="p-5 text-center text-muted small">Loading checklist...</div>
+                ) : !checklist || checklist.units.length === 0 ? (
+                  <div className="p-5 text-center text-muted small">
+                    No syllabus units defined for this subject yet.
+                  </div>
+                ) : (
+                  <div className="p-4 d-flex flex-column gap-4">
+                    {checklist.units.map((unit) => (
+                      <div key={unit.unit_number}>
+                        <div className="d-flex justify-content-between align-items-center mb-2">
+                          <div className="fw-semibold text-dark small">
+                            Unit {unit.unit_number}: {unit.unit_title}
+                          </div>
+                          <span className="pill pill-neutral">
+                            {unit.completed_topics}/{unit.total_topics} ({unit.completion_percent}%)
+                          </span>
+                        </div>
+
+                        <div className="d-flex flex-column gap-1">
+                          {unit.topics.map((topic) => (
+                            <div
+                              key={topic.id}
+                              className="d-flex justify-content-between align-items-center p-2 px-3 rounded-3 border bg-white"
+                            >
+                              <label
+                                className="d-flex align-items-center gap-2 mb-0 flex-grow-1"
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <input
+                                  type="checkbox"
+                                  className="form-check-input mt-0"
+                                  checked={topic.completed}
+                                  onChange={(e) => handleToggleTopic(topic.id, e.target.checked)}
+                                />
+                                <span
+                                  className={`small ${
+                                    topic.completed
+                                      ? 'text-muted text-decoration-line-through'
+                                      : 'text-dark'
+                                  }`}
+                                >
+                                  {topic.topic_title}
+                                </span>
+                              </label>
+
+                              <div className="d-flex align-items-center gap-2">
+                                {topic.completed && (
+                                  <span className="text-muted" style={{ fontSize: '0.72rem' }}>
+                                    {topic.completed_date}
+                                  </span>
+                                )}
+                                {canManageTopics && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm text-muted p-0"
+                                    onClick={() => handleDeleteTopic(topic.id)}
+                                    title="Delete topic"
+                                  >
+                                    <i className="bi bi-x" />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Right: Record Daily Lecture Log */}
+            <div className="col-12 col-lg-5">
+              <div className="minimal-card p-4 h-100">
+                <h6 className="fw-semibold mb-1">Record Daily Lecture</h6>
+                <p className="text-muted small mb-3">
+                  Log a conducted lecture for{' '}
+                  <strong>
+                    {activeAssignment
+                      ? `${activeAssignment.batch_name} (${activeAssignment.subject_code})`
+                      : 'selected batch'}
+                  </strong>{' '}
+                  and tick off covered topics.
+                </p>
+
+                <form onSubmit={handleCreateLog} noValidate>
+                  <div className="row g-2 mb-3">
+                    <div className="col-6">
+                      <label className="form-label small fw-medium text-secondary">Lecture Date *</label>
+                      <input
+                        type="date"
+                        max={todayStr}
+                        className={`form-control ${logErrors.lecture_date ? 'is-invalid' : ''}`}
+                        value={logForm.lecture_date}
+                        onChange={(e) => {
+                          setLogForm({ ...logForm, lecture_date: e.target.value });
+                          setLogErrors({ ...logErrors, lecture_date: '' });
+                        }}
+                      />
+                      {logErrors.lecture_date && (
+                        <div className="invalid-feedback">{logErrors.lecture_date}</div>
+                      )}
+                    </div>
+
+                    <div className="col-6">
+                      <label className="form-label small fw-medium text-secondary">Period</label>
+                      <select
+                        className="form-select"
+                        value={logForm.time_slot_id}
+                        onChange={(e) => setLogForm({ ...logForm, time_slot_id: e.target.value })}
+                      >
+                        <option value="">Any / Extra</option>
+                        {timeSlots.map((ts) => (
+                          <option key={ts.id} value={ts.id}>
+                            {ts.label} ({ts.start_time})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="form-check mb-3">
+                    <input
+                      id="subCheck"
