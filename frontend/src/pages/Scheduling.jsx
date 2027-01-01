@@ -352,3 +352,92 @@ export default function Scheduling() {
         </div>
       )}
       {successMsg && (
+        <div className="alert alert-success alert-dismissible fade show py-2 px-3 small rounded-3 border-0" role="alert">
+          <i className="bi bi-check-circle me-2" />
+          {successMsg}
+          <button type="button" className="btn-close btn-sm" onClick={() => setSuccessMsg('')} />
+        </div>
+      )}
+
+      {/* Daily Teaching Hours Cap Bar (Admin) */}
+      {isAdmin && (
+        <div className="minimal-card p-3 px-4 mb-4">
+          <div className="row align-items-center g-3">
+            <div className="col-12 col-lg-6">
+              <div className="text-muted small fw-medium mb-1">Daily Teaching Hours Cap</div>
+              <div className="d-flex flex-wrap gap-2">
+                {metadata.departmentSettings.map((ds) => (
+                  <span key={ds.department} className="pill pill-neutral">
+                    {ds.department}: <strong className="text-dark">{ds.max_daily_hours}h</strong>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="col-12 col-lg-6">
+              <form className="row g-2 align-items-center justify-content-lg-end" onSubmit={handleUpdateDailyCap}>
+                <div className="col-auto">
+                  <select
+                    className="form-select form-select-sm"
+                    value={capDept}
+                    onChange={(e) => setCapDept(e.target.value)}
+                  >
+                    <option value="DEFAULT">DEFAULT</option>
+                    <option value="Computer Science & Engineering">Computer Science &amp; Engineering</option>
+                    <option value="Information Technology">Information Technology</option>
+                    {[...new Set(metadata.batches.map((b) => b.department))].map(
+                      (d) =>
+                        d !== 'Computer Science & Engineering' &&
+                        d !== 'Information Technology' && (
+                          <option key={d} value={d}>
+                            {d}
+                          </option>
+                        )
+                    )}
+                  </select>
+                </div>
+                <div className="col-auto" style={{ width: '80px' }}>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="1"
+                    max="12"
+                    className="form-control form-control-sm"
+                    value={capHours}
+                    onChange={(e) => setCapHours(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="col-auto">
+                  <button type="submit" className="btn btn-sm btn-subtle px-3">
+                    Update Cap
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Segmented Navigation Tabs */}
+      <div className="mb-4">
+        <div className="segmented-tabs">
+          <button
+            className={`segmented-tab ${activeTab === 'timetable' ? 'active' : ''}`}
+            onClick={() => setActiveTab('timetable')}
+          >
+            Timetable Grid
+          </button>
+          {isAdmin && (
+            <>
+              <button
+                className={`segmented-tab ${activeTab === 'batches' ? 'active' : ''}`}
+                onClick={() => setActiveTab('batches')}
+              >
+                Batches &amp; Classrooms ({metadata.batches.length})
+              </button>
+              <button
+                className={`segmented-tab ${activeTab === 'subjects' ? 'active' : ''}`}
+                onClick={() => setActiveTab('subjects')}
+              >
+// draft
