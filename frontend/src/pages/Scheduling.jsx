@@ -170,4 +170,91 @@ export default function Scheduling() {
     } finally {
       setSubmittingAssign(false);
     }
-// draft
+  };
+
+  const handleDeleteSchedule = async (scheduleId) => {
+    if (!window.confirm('Remove this lecture from the timetable?')) return;
+    try {
+      setError('');
+      setSuccessMsg('');
+      const res = await api.delete(`/schedules/${scheduleId}`);
+      if (res.data.success) {
+        setSuccessMsg(res.data.message);
+        fetchData();
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to remove schedule entry');
+    }
+  };
+
+  const handleUpdateDailyCap = async (e) => {
+    e.preventDefault();
+    try {
+      setError('');
+      setSuccessMsg('');
+      const res = await api.put('/schedules/settings/daily-cap', {
+        department: capDept,
+        max_daily_hours: parseFloat(capHours),
+      });
+      if (res.data.success) {
+        setSuccessMsg(res.data.message);
+        fetchData();
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to update daily cap');
+    }
+  };
+
+  const handleCreateBatch = async (e) => {
+    e.preventDefault();
+    const errs = validateBatchForm(newBatch);
+    if (Object.keys(errs).length > 0) {
+      setError(Object.values(errs)[0]);
+      return;
+    }
+    try {
+      setError('');
+      setSuccessMsg('');
+      const res = await api.post('/schedules/batches', newBatch);
+      if (res.data.success) {
+        setSuccessMsg(res.data.message);
+        setNewBatch({
+          name: '',
+          department: 'Computer Science & Engineering',
+          semester: '5',
+          classroom: '',
+          student_count: '60',
+        });
+        fetchData();
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to create batch');
+    }
+  };
+
+  const handleDeleteBatch = async (id, name) => {
+    if (!window.confirm(`Delete batch "${name}" and all its scheduled classes?`)) return;
+    try {
+      setError('');
+      setSuccessMsg('');
+      const res = await api.delete(`/schedules/batches/${id}`);
+      if (res.data.success) {
+        setSuccessMsg(res.data.message);
+        if (String(id) === selectedBatchId) setSelectedBatchId('');
+        fetchData();
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to delete batch');
+    }
+  };
+
+  const handleCreateSubject = async (e) => {
+    e.preventDefault();
+    const errs = validateSubjectForm(newSubject);
+    if (Object.keys(errs).length > 0) {
+      setError(Object.values(errs)[0]);
+      return;
+    }
+    try {
+      setError('');
+      setSuccessMsg('');
