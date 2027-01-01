@@ -514,3 +514,95 @@ export default function SyllabusTracker() {
                   <div className="form-check mb-3">
                     <input
                       id="subCheck"
+                      type="checkbox"
+                      className="form-check-input"
+                      checked={logForm.is_substitution}
+                      onChange={(e) =>
+                        setLogForm({ ...logForm, is_substitution: e.target.checked })
+                      }
+                    />
+                    <label htmlFor="subCheck" className="form-check-label small text-secondary">
+                      Conducted as allotted substitute lecture
+                    </label>
+                  </div>
+
+                  {pendingTopics.length > 0 && (
+                    <div className="mb-3">
+                      <label className="form-label small fw-medium text-secondary">
+                        Tick Covered Pending Topics (Optional)
+                      </label>
+                      <div
+                        className="p-2 rounded-3 border bg-light d-flex flex-column gap-1"
+                        style={{ maxHeight: '170px', overflowY: 'auto' }}
+                      >
+                        {pendingTopics.map((pt) => (
+                          <label
+                            key={pt.id}
+                            className="d-flex align-items-center gap-2 small px-2 py-1 rounded bg-white border mb-0"
+                            style={{ cursor: 'pointer' }}
+                          >
+                            <input
+                              type="checkbox"
+                              className="form-check-input mt-0"
+                              checked={logForm.covered_topic_ids.includes(pt.id)}
+                              onChange={() => toggleTopicInLogForm(pt.id)}
+                            />
+                            <span className="text-dark">
+                              <span className="text-muted me-1">U{pt.unit_number}:</span>
+                              {pt.topic_title}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="mb-3">
+                    <label className="form-label small fw-medium text-secondary">
+                      Lecture Remarks / Summary
+                    </label>
+                    <textarea
+                      rows="2"
+                      className={`form-control ${logErrors.remarks ? 'is-invalid' : ''}`}
+                      placeholder="Topics discussed, assignment notes, attendance highlights..."
+                      value={logForm.remarks}
+                      onChange={(e) => setLogForm({ ...logForm, remarks: e.target.value })}
+                    />
+                    {logErrors.remarks && (
+                      <div className="invalid-feedback">{logErrors.remarks}</div>
+                    )}
+                  </div>
+
+                  <button type="submit" disabled={submittingLog} className="btn btn-ink w-100 py-2">
+                    {submittingLog ? 'Saving Lecture Log...' : 'Log Lecture & Update Syllabus'}
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          {/* Recent Lecture Logs Table */}
+          <div className="minimal-card overflow-hidden">
+            <div
+              className="px-4 py-3 border-bottom d-flex justify-content-between align-items-center"
+              style={{ borderColor: '#e2e8f0' }}
+            >
+              <h6 className="fw-semibold text-dark mb-0">Recent Conducted Lecture Logs</h6>
+              <span className="text-muted small">{logs.length} record(s)</span>
+            </div>
+
+            {logs.length === 0 ? (
+              <div className="p-4 text-center text-muted small">No lectures logged yet.</div>
+            ) : (
+              <div className="table-responsive">
+                <table className="table table-minimal mb-0">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      {canManageTopics && <th>Faculty</th>}
+                      <th>Batch &amp; Subject</th>
+                      <th>Type</th>
+                      <th>Topics Covered</th>
+                      <th>Remarks</th>
+                    </tr>
+                  </thead>
