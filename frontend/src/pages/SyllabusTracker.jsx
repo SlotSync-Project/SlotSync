@@ -646,3 +646,16 @@ export default function SyllabusTracker() {
                             <span className="text-muted small">—</span>
                           )}
                         </td>
+                        <td className="small text-secondary">{lg.remarks || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
