@@ -555,3 +555,69 @@ export default function Scheduling() {
                               }`}
                             >
                               {dayHours}/{activeDailyCap}h
+                            </span>
+                          )}
+                        </td>
+
+                        {metadata.timeSlots.map((slot) => {
+                          const entry = getCellEntry(day, slot.id);
+                          return (
+                            <td key={slot.id} className="p-2" style={{ verticalAlign: 'top' }}>
+                              {entry ? (
+                                <div className="slot-card position-relative">
+                                  {isAdmin && (
+                                    <button
+                                      type="button"
+                                      className="btn btn-sm text-muted p-0 position-absolute top-0 end-0 me-2 mt-1"
+                                      title="Remove"
+                                      onClick={() => handleDeleteSchedule(entry.id)}
+                                    >
+                                      <i className="bi bi-x" />
+                                    </button>
+                                  )}
+                                  <div className="font-monospace text-muted" style={{ fontSize: '0.7rem' }}>
+                                    {entry.subject_code}
+                                  </div>
+                                  <div className="fw-semibold text-dark small lh-sm mb-1 pe-3">
+                                    {entry.subject_name}
+                                  </div>
+                                  {viewMode === 'batch' ? (
+                                    <div className="text-secondary" style={{ fontSize: '0.74rem' }}>
+                                      {entry.faculty_name}
+                                    </div>
+                                  ) : (
+                                    <div className="text-secondary" style={{ fontSize: '0.74rem' }}>
+                                      {entry.batch_name} &middot; {entry.classroom}
+                                    </div>
+                                  )}
+                                </div>
+                              ) : isAdmin && viewMode === 'batch' ? (
+                                <button
+                                  type="button"
+                                  className="slot-empty-btn"
+                                  onClick={() => openAssignModal(day, slot.id)}
+                                >
+                                  + Assign
+                                </button>
+                              ) : (
+                                <div className="text-center py-3 text-muted small opacity-50">—</div>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 2: BATCHES & PERMANENT CLASSROOMS */}
+      {isAdmin && activeTab === 'batches' && (
+        <div className="row g-4">
+          <div className="col-12 col-lg-4">
+            <div className="minimal-card p-4">
+              <h6 className="fw-semibold mb-1">Add Batch &amp; Classroom</h6>
