@@ -1,0 +1,24 @@
+{
+  "name": "college-operations-platform",
+  "version": "1.0.0",
+  "description": "SlotSync - Module 1: Auth & Role Management",
+  "scripts": {
+    "install:backend": "cd backend && npm install",
+    "install:frontend": "cd frontend && npm install",
+    "install:all": "npm run install:backend && npm run install:frontend",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "db:init": "cd backend && npm run db:init",
+    "db:seed": "cd backend && npm run db:seed"
+  },
+  "keywords": [
+    "college",
+    "timetable",
+    "faculty",
+    "scheduling",
+    "syllabus",
+    "operations"
+  ],
+  "author": "",
+  "license": "ISC"
+}
