@@ -270,4 +270,119 @@ export default function SyllabusTracker() {
                 selectedPair.subject_id === a.subject_id;
               return (
                 <div key={`${a.batch_id}-${a.subject_id}`} className="col-12 col-sm-6 col-lg-4 col-xl-3">
-// draft
+                  <div
+                    className={`minimal-card minimal-card-hover p-3 h-100 ${
+                      isSelected ? 'border-dark' : ''
+                    }`}
+                    style={{
+                      cursor: 'pointer',
+                      borderWidth: isSelected ? '2px' : '1px',
+                    }}
+                    onClick={() =>
+                      setSelectedPair({ batch_id: a.batch_id, subject_id: a.subject_id })
+                    }
+                  >
+                    <div className="d-flex justify-content-between align-items-center mb-1">
+                      <span className="pill pill-neutral font-monospace">{a.batch_name}</span>
+                      <span className="fw-semibold small text-dark">{a.completion_percent}%</span>
+                    </div>
+                    <div className="fw-semibold text-dark small">
+                      {a.subject_code} &mdash; {a.subject_name}
+                    </div>
+                    <div className="text-muted mt-1" style={{ fontSize: '0.74rem' }}>
+                      {a.completed_topics}/{a.total_topics} topics &middot; {a.pending_topics} pending
+                    </div>
+                    {a.faculty_names && (
+                      <div className="text-muted mt-1" style={{ fontSize: '0.72rem' }}>
+                        {a.faculty_names}
+                      </div>
+                    )}
+                    <div className="progress mt-2" style={{ height: '5px', backgroundColor: '#e2e8f0' }}>
+                      <div
+                        className="progress-bar"
+                        style={{ width: `${a.completion_percent}%`, backgroundColor: '#0f172a' }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="row g-4 mb-4">
+            {/* Left: Unit-wise Syllabus Checklist */}
+            <div className="col-12 col-lg-7">
+              <div className="minimal-card overflow-hidden h-100">
+                <div
+                  className="px-4 py-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2"
+                  style={{ borderColor: '#e2e8f0' }}
+                >
+                  <div>
+                    <h6 className="fw-semibold text-dark mb-0">
+                      {activeAssignment
+                        ? `${activeAssignment.batch_name} · ${activeAssignment.subject_code} ${activeAssignment.subject_name}`
+                        : 'Syllabus Checklist'}
+                    </h6>
+                    {checklist && (
+                      <span className="text-muted" style={{ fontSize: '0.76rem' }}>
+                        {checklist.completed_topics} covered &middot; {checklist.pending_topics} pending ({checklist.completion_percent}%)
+                      </span>
+                    )}
+                  </div>
+
+                  {canManageTopics && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-subtle"
+                      onClick={() => setShowAddTopic(!showAddTopic)}
+                    >
+                      <i className="bi bi-plus-lg me-1" />
+                      Add Topic
+                    </button>
+                  )}
+                </div>
+
+                {canManageTopics && showAddTopic && (
+                  <form
+                    onSubmit={handleAddTopic}
+                    className="p-3 px-4 bg-light border-bottom"
+                    style={{ borderColor: '#e2e8f0' }}
+                    noValidate
+                  >
+                    <div className="row g-2">
+                      <div className="col-3 col-sm-2">
+                        <input
+                          type="number"
+                          min="1"
+                          max="12"
+                          className={`form-control form-control-sm ${topicErrors.unit_number ? 'is-invalid' : ''}`}
+                          placeholder="Unit"
+                          value={topicForm.unit_number}
+                          onChange={(e) => setTopicForm({ ...topicForm, unit_number: e.target.value })}
+                        />
+                      </div>
+                      <div className="col-9 col-sm-4">
+                        <input
+                          type="text"
+                          className={`form-control form-control-sm ${topicErrors.unit_title ? 'is-invalid' : ''}`}
+                          placeholder="Unit title"
+                          value={topicForm.unit_title}
+                          onChange={(e) => setTopicForm({ ...topicForm, unit_title: e.target.value })}
+                        />
+                      </div>
+                      <div className="col-12 col-sm-4">
+                        <input
+                          type="text"
+                          className={`form-control form-control-sm ${topicErrors.topic_title ? 'is-invalid' : ''}`}
+                          placeholder="Topic title"
+                          value={topicForm.topic_title}
+                          onChange={(e) => setTopicForm({ ...topicForm, topic_title: e.target.value })}
+                        />
+                      </div>
+                      <div className="col-12 col-sm-2">
+                        <button type="submit" className="btn btn-sm btn-ink w-100">
+                          Save
+                        </button>
+                      </div>
+                    </div>
+                  </form>
