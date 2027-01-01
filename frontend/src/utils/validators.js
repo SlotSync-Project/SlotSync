@@ -96,3 +96,69 @@ export function validateBatchForm({ name, classroom, department, semester, stude
   }
   const count = parseInt(student_count, 10);
   if (Number.isNaN(count) || count < 1 || count > 300) {
+    errors.student_count = 'Student strength must be 1–300';
+  }
+  return errors;
+}
+
+export function validateSubjectForm({ code, name, domain, department, semester, weekly_hours }) {
+  const errors = {};
+  if (!SUBJECT_CODE_REGEX.test(String(code || '').trim())) {
+    errors.code = 'Subject code must be 2–20 alphanumeric chars (e.g. CS501)';
+  }
+  if (!name || name.trim().length < 2) {
+    errors.name = 'Subject name is required';
+  }
+  if (!domain || domain.trim().length < 2) {
+    errors.domain = 'Domain tag is required';
+  }
+  if (!department || department.trim().length < 2) {
+    errors.department = 'Department is required';
+  }
+  const sem = parseInt(semester, 10);
+  if (Number.isNaN(sem) || sem < 1 || sem > 12) {
+    errors.semester = 'Semester must be 1–12';
+  }
+  const hrs = parseInt(weekly_hours, 10);
+  if (Number.isNaN(hrs) || hrs < 1 || hrs > 12) {
+    errors.weekly_hours = 'Weekly hours must be 1–12';
+  }
+  return errors;
+}
+
+export function validateLeaveForm({ start_date, end_date, reason }) {
+  const errors = {};
+  if (!start_date) {
+    errors.start_date = 'Start date is required';
+  }
+  if (!end_date) {
+    errors.end_date = 'End date is required';
+  } else if (start_date && end_date < start_date) {
+    errors.end_date = 'End date cannot be before start date';
+  }
+  const cleanReason = String(reason || '').trim();
+  if (cleanReason.length < 5 || cleanReason.length > 500) {
+    errors.reason = 'Reason must be between 5 and 500 characters';
+  }
+  return errors;
+}
+
+export function validateLectureLogForm({ batch_id, subject_id, lecture_date, remarks }) {
+  const errors = {};
+  if (!batch_id) {
+    errors.batch_id = 'Select a batch';
+  }
+  if (!subject_id) {
+    errors.subject_id = 'Select a subject';
+  }
+  if (!lecture_date) {
+    errors.lecture_date = 'Lecture date is required';
+  } else {
+    const today = new Date().toISOString().slice(0, 10);
+    if (lecture_date > today) {
+      errors.lecture_date = 'Cannot log a completed lecture for a future date';
+    }
+  }
+  if (remarks && remarks.length > 500) {
+    errors.remarks = 'Remarks cannot exceed 500 characters';
+  }
