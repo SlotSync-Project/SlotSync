@@ -812,3 +812,93 @@ export default function Scheduling() {
                     />
                   </div>
                 </div>
+                <button type="submit" className="btn btn-ink w-100 py-2">
+                  Add Subject
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <div className="col-12 col-lg-8">
+            <div className="minimal-card overflow-hidden">
+              <div className="px-4 py-3 border-bottom" style={{ borderColor: '#e2e8f0' }}>
+                <h6 className="fw-semibold mb-0">Subjects &amp; Domain Mapping</h6>
+              </div>
+              <div className="table-responsive">
+                <table className="table table-minimal mb-0">
+                  <thead>
+                    <tr>
+                      <th>Code</th>
+                      <th>Subject</th>
+                      <th>Domain</th>
+                      <th>Department</th>
+                      <th>Sem</th>
+                      <th className="text-end">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {metadata.subjects.map((s) => (
+                      <tr key={s.id}>
+                        <td className="font-monospace fw-semibold small">{s.code}</td>
+                        <td className="fw-medium text-dark small">{s.name}</td>
+                        <td>
+                          <span className="pill pill-info">{s.domain}</span>
+                        </td>
+                        <td className="small text-secondary">{s.department}</td>
+                        <td className="small">Sem {s.semester}</td>
+                        <td className="text-end">
+                          <button
+                            className="btn btn-sm btn-subtle text-danger px-2 py-1"
+                            onClick={() => handleDeleteSubject(s.id)}
+                          >
+                            <i className="bi bi-trash" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ASSIGN LECTURE MODAL */}
+      {showAssignModal && (
+        <div
+          className="modal show d-block"
+          style={{ backgroundColor: 'rgba(15, 23, 42, 0.45)' }}
+          tabIndex="-1"
+        >
+          <div className="modal-dialog modal-dialog-centered modal-lg">
+            <div className="modal-content border-0 rounded-4 overflow-hidden shadow">
+              <form onSubmit={handleAssignSubmit}>
+                <div className="modal-header border-bottom bg-white px-4 py-3">
+                  <h6 className="modal-title fw-semibold">Assign Lecture Slot</h6>
+                  <button
+                    type="button"
+                    className="btn-close"
+                    onClick={() => setShowAssignModal(false)}
+                  />
+                </div>
+                <div className="modal-body p-4">
+                  <div className="row g-3 mb-3">
+                    <div className="col-md-6">
+                      <label className="form-label small fw-medium text-secondary">Batch *</label>
+                      <select
+                        className="form-select"
+                        value={assignForm.batch_id}
+                        onChange={(e) => setAssignForm({ ...assignForm, batch_id: e.target.value })}
+                        required
+                      >
+                        {metadata.batches.map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.name} ({b.classroom})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="col-md-6">
+                      <label className="form-label small fw-medium text-secondary">Subject *</label>
