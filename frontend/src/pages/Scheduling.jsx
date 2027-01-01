@@ -440,4 +440,118 @@ export default function Scheduling() {
                 className={`segmented-tab ${activeTab === 'subjects' ? 'active' : ''}`}
                 onClick={() => setActiveTab('subjects')}
               >
-// draft
+                Subjects &amp; Domains ({metadata.subjects.length})
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* TAB 1: TIMETABLE GRID */}
+      {activeTab === 'timetable' && (
+        <div className="minimal-card overflow-hidden">
+          <div className="px-4 py-3 border-bottom d-flex flex-wrap gap-3 align-items-center justify-content-between" style={{ borderColor: '#e2e8f0' }}>
+            <div className="segmented-tabs">
+              {!isAdmin && (
+                <button
+                  className={`segmented-tab ${viewMode === 'my_schedule' ? 'active' : ''}`}
+                  onClick={() => setViewMode('my_schedule')}
+                >
+                  My Schedule
+                </button>
+              )}
+              <button
+                className={`segmented-tab ${viewMode === 'batch' ? 'active' : ''}`}
+                onClick={() => setViewMode('batch')}
+              >
+                By Batch
+              </button>
+              {isAdmin && (
+                <button
+                  className={`segmented-tab ${viewMode === 'faculty' ? 'active' : ''}`}
+                  onClick={() => setViewMode('faculty')}
+                >
+                  By Faculty
+                </button>
+              )}
+            </div>
+
+            <div className="d-flex align-items-center gap-2 flex-wrap">
+              {viewMode === 'batch' && (
+                <>
+                  <select
+                    className="form-select form-select-sm"
+                    style={{ minWidth: '220px' }}
+                    value={selectedBatchId}
+                    onChange={(e) => setSelectedBatchId(e.target.value)}
+                  >
+                    {metadata.batches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name} — {b.classroom}
+                      </option>
+                    ))}
+                  </select>
+                  {activeBatch && (
+                    <span className="pill pill-neutral">
+                      <i className="bi bi-door-closed" />
+                      {activeBatch.classroom}
+                    </span>
+                  )}
+                </>
+              )}
+
+              {viewMode === 'faculty' && (
+                <select
+                  className="form-select form-select-sm"
+                  style={{ minWidth: '240px' }}
+                  value={selectedFacultyId}
+                  onChange={(e) => setSelectedFacultyId(e.target.value)}
+                >
+                  {metadata.faculty.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name} ({f.faculty_id})
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {viewMode === 'my_schedule' && (
+                <span className="pill pill-neutral">{user?.name}</span>
+              )}
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="text-center py-5 text-muted small">Loading timetable...</div>
+          ) : (
+            <div className="table-responsive">
+              <table className="table table-bordered align-middle mb-0" style={{ borderColor: '#e2e8f0' }}>
+                <thead className="text-center" style={{ backgroundColor: '#f8fafc' }}>
+                  <tr>
+                    <th style={{ width: '12%' }} className="small text-uppercase text-muted fw-semibold py-3">
+                      Day
+                    </th>
+                    {metadata.timeSlots.map((slot) => (
+                      <th key={slot.id} style={{ width: '14.6%' }} className="py-2">
+                        <div className="fw-semibold text-dark small">{slot.label}</div>
+                        <div className="text-muted fw-normal" style={{ fontSize: '0.72rem' }}>
+                          {slot.start_time} – {slot.end_time}
+                        </div>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {metadata.daysOfWeek.map((day) => {
+                    const dayHours = getDailyHours(day);
+                    return (
+                      <tr key={day}>
+                        <td className="text-center bg-light">
+                          <div className="fw-semibold text-dark small">{day}</div>
+                          {(viewMode === 'faculty' || viewMode === 'my_schedule') && (
+                            <span
+                              className={`pill mt-1 ${
+                                dayHours >= activeDailyCap ? 'pill-warning' : 'pill-neutral'
+                              }`}
+                            >
+                              {dayHours}/{activeDailyCap}h
